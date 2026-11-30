@@ -163,7 +163,7 @@ COURSES_MAPPING = {
     "生命靈數.png": {
         "output": "courses-f-numerology-v1.webp",
         "code": "課程-F",
-        "name": "生命靈數循環班現場照（已停開，不再顯示）",
+        "name": "生命靈數循環班現場照（暫時取消，不在 /courses 顯示）",
         "crop_box": (0, 260, 866, 801),    # 16:10 聚焦白板算式與解說
         "target_size": (960, 600),
     },
