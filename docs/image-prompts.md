@@ -145,7 +145,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 - **版位用途**：首頁「命理師介紹」區塊 3 位老師圓框頭像
 - **規格建議**：正方形（1:1）或直式，建議解析度至少 600×600 px，現場工作/解盤專注照片或乾淨個人照。
 - **對應編號與檔案**：
-  - `[首頁]-[圖片 M]`：以恩 現場照片 (`home-m-reader-yien.jpg`)
+  - `[首頁]-[圖片 M]`：若然 現場照片 (`home-m-reader-yien.jpg`)
   - `[首頁]-[圖片 N]`：皮皮 現場照片 (`home-n-reader-pipi.jpg`)
   - `[首頁]-[圖片 O]`：達心 現場照片 (`home-o-reader-daxin.jpg`)
 - **備註**：前端採用 CSS `rounded-full` 與 `object-cover`，任何比例之照片丟入後皆會自動等比居中裁切成完美正圓，無須手動預先裁圓。
@@ -336,7 +336,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 - **版位用途**：關於我們頁面「星靈織語創辦人」2 欄大名片圓框頭像（Canva 原始規格 269 × 269 px 正圓）
 - **規格建議**：正方形（1:1），解析度至少 600×600 px，清晰個人肖像或靈性工作照。
 - **對應編號與檔案**：
-  - `[關於]-[圖片 B]`：以恩 創辦人形象照 (`about-b-founder-yien.jpg`)
+  - `[關於]-[圖片 B]`：若然 創辦人形象照 (`about-b-founder-yien.jpg`)
   - `[關於]-[圖片 C]`：皮皮 創辦人形象照 (`about-c-founder-pipi.jpg`)
 - **備註**：前端封裝 `rounded-full` 與 `object-cover`，任何比例照片置入皆自動居中裁切成正圓。未上傳前自動呈現專屬創辦人靈性符號與代碼標籤。
 
@@ -463,7 +463,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 | `課程-E` | 週五 托特塔羅照 | 2026-10-02 | 業主實拍 | 實體活動現場照片 | - | 採用上架 | 16:10 裁切 (960×600) + WebP Q85 | `courses-e-thoth-v1.webp` |
 | `課程-F` | 週六 生命靈數照 | 2026-10-02 | 業主實拍 | 實體活動現場照片 | - | 採用上架 | 16:10 裁切 (居中皮皮) + WebP Q85 | `courses-f-numerology-v1.webp` |
 | `課程-G` | 命理交流會現場照 | 2026-10-02 | 業主實拍 | 實體活動現場照片 | - | 採用上架 | 正方形 1:1 裁切 (600×600) + WebP Q85 | `courses-g-meetup-v1.webp` |
-| `首頁-M` | 以恩 現場照 | 2026-10-02 | 業主指示 | 首頁命理師區塊已移除 | - | 取消 (DEC-030) | 集中於關於我們 | `(併入 關於-B)` |
+| `首頁-M` | 若然 現場照 | 2026-10-02 | 業主指示 | 首頁命理師區塊已移除 | - | 取消 (DEC-030) | 集中於關於我們 | `(併入 關於-B)` |
 | `首頁-N` | 皮皮 現場照 | 2026-10-02 | 業主指示 | 首頁命理師區塊已移除 | - | 取消 (DEC-030) | 集中於關於我們 | `(併入 關於-C)` |
 | `首頁-O` | 達心 現場照 | 2026-10-02 | 業主指示 | 首頁命理師區塊已移除 | - | 取消 (DEC-030) | 集中於關於我們 | `(併入 關於-D)` |
 | `首頁-P` | 深靛藍星空背景 | 2026-09-22 | ComfyUI | 深靛藍暗紫星塵留白底圖 | | 待生成 | 壓至1MB內 | `home-p-bg-stars-v1.png` |
@@ -477,7 +477,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 | `服務-I` | 亢達里尼靈氣 (v1) | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 薄荷翡翠綠光蛇盤繞金光柱與粉蓮花 | 202100658325472 | 採用上架 | 去背 + WebP Q85 | `services-i-kundalini-reiki-v1.webp` |
 | `服務-J` | 靈擺調頻 (v1) | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 雙指銀鏈雙尖紫水晶柱與弧形金光 | 44320477463172 | 採用上架 | 去背（弧形金光與星芒補回）+ WebP Q85 | `services-j-pendulum-v1.webp` |
 | `關於-A` | 品牌故事氛圍插圖 (v1) | 2026-10-09 | 業主提供 (Canva) | 手繪全彩命理師團隊群像與星光織語 | - | 採用上架 | 轉 WebP Q85 (保留背景) | `about-a-brand-story-v1.webp` |
-| `關於-B` | 以恩 創辦人形象照 | 2026-10-02 | 業主實拍 | 創辦人個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-b-founder-yien-v1.webp` |
+| `關於-B` | 若然 創辦人形象照 | 2026-10-02 | 業主實拍 | 創辦人個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-b-founder-yien-v1.webp` |
 | `關於-C` | 皮皮 創辦人形象照 | 2026-10-02 | 業主實拍 | 創辦人個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-c-founder-pipi-v1.webp` |
 | `關於-D` | 達達 夥伴形象照 | 2026-10-02 | 業主實拍 | 夥伴個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-d-member-daxin-v1.webp` |
 | `關於-E` | 學長 夥伴形象照 | 2026-10-02 | 業主實拍 | 夥伴個人頭像 | - | 採用上架 | 縮放800px + 轉 WebP Q85 | `about-e-member-xiaoyu-v1.webp` |

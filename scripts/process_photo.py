@@ -26,7 +26,7 @@ TEAM_MAPPING = {
     "以恩.png": {
         "output": "about-b-founder-yien-v1.webp",
         "code": "關於-B",
-        "name": "創辦人 以恩",
+        "name": "創辦人 若然",
         "crop_box": None, # 自動正中方形
         "size": 600,
     },
