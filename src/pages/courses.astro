@@ -7,13 +7,12 @@ import CTAButton from '../components/CTAButton.astro';
 // 若為空字串，將自動呈現精美手繪風格 SVG 佔位符與代碼標籤
 // ==========================================
 
-// 【1. 循環課程現場照片（6張）】
+// 【1. 循環課程現場照片（5張）】
 const imgCourseAkashic = '/assets/courses-a-akashic-v1.webp';    // 課程-A：光與阿卡西紀錄現場照片
 const imgCourseAstrology = '/assets/courses-b-astrology-v1.webp';  // 課程-B：占星循環班現場照片
 const imgCourseWaite = '/assets/courses-c-waite-v1.webp';      // 課程-C：偉特塔羅循環班現場照片
 const imgCourseReiki = '/assets/courses-d-reiki-v1.webp';      // 課程-D：七脈輪與靈氣現場照片
 const imgCourseThoth = '/assets/courses-e-thoth-v1.webp';      // 課程-E：托特塔羅循環班現場照片
-const imgCourseNumerology = '/assets/courses-f-numerology-v1.webp'; // 課程-F：生命靈數循環班現場照片
 
 // 【2. 交流會現場照片】
 const imgMeetup = '/assets/courses-g-meetup-v1.webp';           // 課程-G：命理交流會現場照片
@@ -26,19 +25,19 @@ const imgWorkshopOrgonite = ''; // 課程-K：奧剛塔手作課情境海報（�
 const recurringCourses = [
   {
     id: 'mon',
-    code: '課程-A',
+    code: '課程-D',
     day: '每週一',
     dayColor: 'bg-[#E3ECF6] text-accent-blue-deep ring-1 ring-accent-blue',
-    title: '光與阿卡西紀錄',
-    teacher: '古古老師',
-    time: '20:00 - 23:00',
+    title: '七脈輪與靈氣',
+    teacher: '學長老師',
+    time: '21:00 - 23:00',
     price: '包月四堂 2000元',
     priceNote: '平均每堂 500元',
-    description: '結合光的靜心冥想與阿卡西紀錄解讀技巧，每週帶領學員穩定能量中軸、清理情緒印記，並練習開啟個人的阿卡西紀錄，探索生命議題的根源解答與內在力量。',
-    highlights: ['13 道光的能量靜心與氣場調頻', '阿卡西靈魂紀錄開啟與提問心法', '雙人練習與日常自我能量療癒'],
-    suitableFor: '渴望深度向內探索、尋求生命解答、或對能量療癒有興趣的朋友。',
-    image: imgCourseAkashic,
-    icon: 'akashic',
+    description: '聚焦於人體七大能量樞紐（脈輪）與臼井靈氣手位調和，每週進行脈輪掃描、能量調頻與互助療癒練習，幫助現代人在緊湊的職場與生活步調中重新接地、找回身心和諧。',
+    highlights: ['七大脈輪失衡訊號辨識與能量掃描', '臼井靈氣手位療癒與氣場平衡練習', '下班後的能量歸零與深層放鬆靜心'],
+    suitableFor: '高壓上班族、常感疲憊焦慮、或希望學習自我能量保健的現代人。',
+    image: imgCourseReiki,
+    icon: 'reiki',
   },
   {
     id: 'tue',
@@ -66,9 +65,9 @@ const recurringCourses = [
     title: '偉特塔羅循環班',
     oneOnOne: true, // 可一對一教學（DEC-005）；刻意不寫講師與費用，一律「詳情請私訊」
     teacher: '以恩老師',
-    time: '20:00 - 21:30',
-    price: '包月四堂 1200元',
-    priceNote: '平均每堂 300元',
+    time: '20:00 - 23:00',
+    price: '包月四堂 2000元',
+    priceNote: '平均每堂 500元',
     description: '每週精選多元現實生活議題（感情發展、職場決策、心靈迷惘），由以恩老師親自引導進行排陣、牌意串聯與盲測實練，在支持性小班氛圍中快速建立敏銳解牌直覺。',
     highlights: ['經典實用牌陣解析與多牌串聯技巧', '盲抽實戰演練與即時反饋調整', '占卜師提問應對與同理心引導心法'],
     suitableFor: '已具備基本偉特塔羅概念，渴望累積實戰解牌經驗與突破盲點的學習者。',
@@ -77,19 +76,19 @@ const recurringCourses = [
   },
   {
     id: 'thu',
-    code: '課程-D',
+    code: '課程-A',
     day: '每週四',
     dayColor: 'bg-[#DAEBE8] text-[#3C6F66] ring-1 ring-[#58A497]',
-    title: '七脈輪與靈氣',
-    teacher: '學長老師',
+    title: '光與阿卡西紀錄',
+    teacher: '古古老師',
     time: '20:00 - 23:00',
     price: '包月四堂 2000元',
     priceNote: '平均每堂 500元',
-    description: '聚焦於人體七大能量樞紐（脈輪）與臼井靈氣手位調和，每週進行脈輪掃描、能量調頻與互助療癒練習，幫助現代人在緊湊的職場與生活步調中重新接地、找回身心和諧。',
-    highlights: ['七大脈輪失衡訊號辨識與能量掃描', '臼井靈氣手位療癒與氣場平衡練習', '下班後的能量歸零與深層放鬆靜心'],
-    suitableFor: '高壓上班族、常感疲憊焦慮、或希望學習自我能量保健的現代人。',
-    image: imgCourseReiki,
-    icon: 'reiki',
+    description: '結合光的靜心冥想與阿卡西紀錄解讀技巧，每週帶領學員穩定能量中軸、清理情緒印記，並練習開啟個人的阿卡西紀錄，探索生命議題的根源解答與內在力量。',
+    highlights: ['13 道光的能量靜心與氣場調頻', '阿卡西靈魂紀錄開啟與提問心法', '雙人練習與日常自我能量療癒'],
+    suitableFor: '渴望深度向內探索、尋求生命解答、或對能量療癒有興趣的朋友。',
+    image: imgCourseAkashic,
+    icon: 'akashic',
   },
   {
     id: 'fri',
@@ -106,24 +105,6 @@ const recurringCourses = [
     suitableFor: '喜愛深層神祕學符號、欲挑戰高階塔羅系統或想拓寬解讀廣度的占卜愛好者。',
     image: imgCourseThoth,
     icon: 'thoth',
-  },
-  {
-    id: 'sat',
-    code: '課程-F',
-    day: '每週六',
-    dayColor: 'bg-[#F8E6DB] text-[#A2501F] ring-1 ring-[#E08D5B]',
-    title: '生命靈數循環班',
-    oneOnOne: true, // 可一對一教學（DEC-005）；刻意不寫講師與費用，一律「詳情請私訊」
-    teacher: '皮皮老師',
-    time: '20:00 - 23:00',
-    price: '包月四堂 2000元',
-    priceNote: '平均每堂 500元',
-    extraNotes: ['從靈數連線、流年到合盤對應，扎實建立解盤思維'],
-    description: '以輕鬆易懂且邏輯嚴謹的方式，引導學員拆解出生年月日的數字原力，掌握生命靈數九宮格連線的特質優勢，並深入探討個人流年節奏與人際合盤的相處契機。',
-    highlights: ['1~9 主命數原型與天賦潛能解碼', '九宮格連線意義與空缺數補強策略', '流年數計算與人生十年大運趨勢洞察'],
-    suitableFor: '想快速掌握實用人際讀心工具、發掘自身天賦潛能與流年趨勢的所有人。',
-    image: imgCourseNumerology,
-    icon: 'numerology',
   },
 ];
 
@@ -263,12 +244,12 @@ const courseSections = [
             </h2>
           </div>
           <p class="text-sm sm:text-base text-muted mt-2 font-light tracking-wide transition-colors">
-            每週一至週六常態循環開課・包月制深度陪伴
+            每週一至週五常態循環開課・包月制深度陪伴
           </p>
         </div>
 
         <div class="text-xs sm:text-sm text-emphasis font-semibold bg-tint px-4 py-2 rounded-full self-start sm:self-auto">
-          每期 4 堂 1,200 ~ 2,000 元（平均 300 ~ 500 元 / 堂）
+          每期 4 堂 2,000 元（平均 500 元 / 堂）
         </div>
       </div>
 
@@ -321,12 +302,6 @@ const courseSections = [
                     {c.icon === 'thoth' && (
                       <svg class="w-12 h-12 text-[#C27BA0] dark:text-moon-blue mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <polygon points="12,2 22,8.5 22,15.5 12,22 2,15.5 2,8.5" />
-                      </svg>
-                    )}
-                    {c.icon === 'numerology' && (
-                      <svg class="w-12 h-12 text-[#E08D5B] dark:text-moon-blue mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <polygon points="12,2 22,19 2,19" />
-                        <circle cx="12" cy="12" r="2" />
                       </svg>
                     )}
                     <span class="text-xs font-semibold text-star-indigo-dark/70 dark:text-white/70 tracking-wider">
