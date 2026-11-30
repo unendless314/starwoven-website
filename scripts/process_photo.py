@@ -128,7 +128,7 @@ COURSES_MAPPING = {
     "光與阿卡西紀錄.png": {
         "output": "courses-a-akashic-v1.webp",
         "code": "課程-A",
-        "name": "週一 光與阿卡西紀錄現場照",
+        "name": "週四 光與阿卡西紀錄現場照",
         "crop_box": (0, 480, 1093, 1163),  # 16:10 聚焦學員與講者
         "target_size": (960, 600),
     },
@@ -149,7 +149,7 @@ COURSES_MAPPING = {
     "七脈輪與靈氣.png": {
         "output": "courses-d-reiki-v1.webp",
         "code": "課程-D",
-        "name": "週四 七脈輪與靈氣現場照",
+        "name": "週一 七脈輪與靈氣現場照",
         "crop_box": (0, 320, 1093, 1003),  # 16:10 聚焦席地靜心圈
         "target_size": (960, 600),
     },
@@ -163,7 +163,7 @@ COURSES_MAPPING = {
     "生命靈數.png": {
         "output": "courses-f-numerology-v1.webp",
         "code": "課程-F",
-        "name": "週六 生命靈數循環班現場照",
+        "name": "生命靈數循環班現場照（已停開，不再顯示）",
         "crop_box": (0, 260, 866, 801),    # 16:10 聚焦白板算式與解說
         "target_size": (960, 600),
     },
