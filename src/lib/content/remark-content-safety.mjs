@@ -54,11 +54,13 @@ function stripQueryAndHash(url) {
   return p;
 }
 
+const DISALLOWED_IMAGE_EXT = /\.(gif|svg)$/i;
+
 /**
  * @param {string} url
  */
 function hasDisallowedImageExtension(url) {
-  return /\.(gif|svg)$/i.test(stripQueryAndHash(url));
+  return DISALLOWED_IMAGE_EXT.test(stripQueryAndHash(url));
 }
 
 /**
@@ -76,6 +78,9 @@ function checkLocalImage(url, mdFile, publicDir) {
   const rel = relative(base, target);
   if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
     return p.startsWith('/') ? '圖片路徑超出網站公開資料夾' : '圖片路徑超出文章所在資料夾';
+  }
+  if (DISALLOWED_IMAGE_EXT.test(target)) {
+    return '內文圖片不允許 GIF 或 SVG';
   }
   // 須是檔案：`/assets` 是資料夾，存在但不是圖片
   return existsSync(target) && statSync(target).isFile() ? null : '找不到圖片檔';
