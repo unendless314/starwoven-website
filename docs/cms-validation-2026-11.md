@@ -181,4 +181,41 @@
 | `CONTENT_DIR` 相對於執行目錄 | 以程式檔位置推導 | 不受執行指令的位置影響 |
 | 內容部署以「合併短時間多次觸發」處理一次兩個 commit | 定時檢查自然合併＋最新 commit 不到 1 分鐘則跳過 | 改採定時檢查後的對應做法 |
 | GIF 只靠大小上限與教學處理 | 不允許 GIF，以 `accept` 在後台擋 | 大小上限擋不住 GIF，GIF 進 repo 永久留在歷史 |
-| 上傳檔名含 `_` 直接列為命名規則例外 | 先開 `slugify_filename`，實測底線後再決定 | 能自動轉就不需例外 |
+| 上傳檔名含 `_` 直接列為命名規則例外 | 先開 `slugify_filename`，實測底線後再決定 | 能自動轉就不需例外（第 2 步實測保留中文與 `_`，人類決定列為例外，見第十節） |
+
+---
+
+## 十、第 2 步實作與 Sveltia 0.271.2 核心實測紀錄（2026-12-01）
+
+- **實作範圍**：website 功能分支 `feat/cms-content-source`（`2a74ef5..d96d3f9`）改讀並排內容 repo `../starwoven-content/blog`（5 篇），封面 `<Image>` 響應式、`test:content` 改用 OS 暫時副本不污染 content repo（S2-fix `33eca9f` 清理 `data-store.json` 與 `.astro/`），加入鎖定 **0.271.2** 之 `public/admin/`。content `main`（`e7bc99c..496f25e`）完成 5 篇文章與封面遷移並已 push 至 `origin/main`。
+- **過渡狀態**：本步僅 push 功能分支，**不合併 website `main`、不部署、不開放編輯者**；須待下一步部署改造完成後一併合併及部署。
+
+### 1. Sveltia 0.271.2 人類瀏覽器實測結果（T8～T10）
+
+| 項目 | 實測結果與原始紀錄 | 相關 commit／依據 |
+| :--- | :--- | :--- |
+| **T8 登入與既有文章** | 本機 `/admin/index.html` GitHub 登入成功、繁中介面、僅顯示 blog collection；5 篇標題／日期／分類／`./images/` 封面預覽皆正確。 | `progress.md` T8 |
+| **T8 既有文章儲存與 YAML 重排** | `reiki-and-chakras.md` 加 `updatedDate: 2026-12-01` 儲存成功（作者為人類 GitHub 帳號、寫入 content `main`、只改該篇 frontmatter）。Sveltia 存檔會重排 frontmatter（去引號、`tags` 改區塊列表、欄位重排），語意與內文不變；此為 T8 存檔結果，非內容漂移。測試用 `updatedDate` 已於清理時移除。 | content `d45b5c8`、`496f25e` |
+| **T9 新增、空值與插圖路徑** | 新建 `zz-test-1`，選填欄位全空（無 `updatedDate: ''` 等空值）；內文插圖輸出純 Markdown `![](images/test.webp)`（無 `<figure>`、`<a>`、`<img>`、`/media/`）；CMS 寫入的封面與內文路徑皆為 `images/...`（無 `./`）。小觀察：body 開頭多一個空格、內文圖 alt 為空（列教學事項）；摘要（`description`）必填正確。 | content `0324611` |
+| **T9 粗體樣本** | 瀏覽器實測樣本為 `，「**重點文字**」`（`0324611`），dev 頁面正常輸出。規格要求確認之 `**「…」**`（`cms-plan.md:167-170`）未於 Sveltia 重複取樣，由自動化測試 `scripts/test-content-safety.mjs` 覆蓋。 | content `0324611`、website `test:content` |
+| **一次發布單一 commit** | 新增與編輯發布皆為**單一 commit 同時含文章與圖片**（與 spike 時「先圖後文兩個 commit」不同）。日後部署改造若實作「最新 commit 不到 1 分鐘跳過」，不得假設必有中間圖片 commit。 | content `0324611`、`43cbd63`、`37e7197` |
+| **slug 規則與阻擋** | 初始未設 `slug.pattern` 時，`zz test 2` 被擋，但中文 slug 未被擋（`f7ee5ea` 產出 `blog/測試中文.md`）。於 `config.yml` 補上 `^[a-z0-9]+(?:-[a-z0-9]+)*$` 與繁中提示（`affa193`）後重測：中文、大寫、底線、空格皆被擋；`zz-test-2`（`2d8acea`）發布成功；同名 `zz-test-1` 被擋（錯誤訊息：`"One field has an error"`），無 commit 且未覆蓋原文。 | website `affa193`；content `f7ee5ea`、`2d8acea` |
+| **圖片參數與封面 `accept`** | 設定 `max_file_size: 2000000`（2 MB）、最大寬度 `1920`、WebP `quality: 85`。封面欄位實測 JPG、PNG、WebP 可選取上傳並轉為 `.webp`（設定已含 `.jpeg`／`image/jpeg`，本次未獨立測試 `.jpeg` 檔名樣本）；GIF、SVG 被擋（錯誤訊息原文：`"Unsupported file type…"`）；8.9 MB JPG 被擋（錯誤訊息原文：`"…exceeds the maximum size of 2 MB…"`）。 | website `a9a88a7`、`progress.md` T9 |
+| **內文插圖 GIF／SVG 與建置防線** | Sveltia 0.271.2 `MarkdownField` 無 `accept` 鍵，實測內文欄位**可插入 GIF／SVG 並預覽**（未按發布以免進 repo 歷史）。人類決定改以建置檢查擋下；S3-fix（`d96d3f9`）已於 `remark-content-safety.mjs` 補上解析正規化後路徑再檢 `.gif`／`.svg`（修補 `images/a.gif/.`、`%2e` 等繞過，`test:content` 42 項通過）。教學仍須寫明：內文只用 JPG／PNG／WebP，若引用 GIF／SVG 會讓整站建置失敗、網站停在上一版，且該 commit 已進內容 repo 歷史。 | website `33edf86`、`d96d3f9` |
+| **獨立素材庫（2026-12-01 晚實測）** | Sveltia 0.271.2 主導覽有獨立素材庫，選取 `animated.gif` 未被擋，跳出 `"Upload New Assets／This file will be saved to the "/media" folder"` 確認窗（人類按 Cancel，未上傳）。未被文章引用的檔案不會上站、也不會被內文建置檢查抓到，但會留在內容 repo 歷史。人類決定：只寫進編輯者教學（素材庫不要上傳 GIF／SVG，圖片一律從文章欄位插入）並列為已知限制，不加程式檢查。 | `progress.md`（2026-12-01 晚） |
+| **圖片檔名 `slugify_filename`** | `My Photo_01.jpg` → `my-photo_01.webp`（`43cbd63`）；`螢幕擷取畫面 2026-11-30 193057.png` → `螢幕擷取畫面-2026-11-30-193057.webp`（`37e7197`）。實測大寫轉小寫、空格轉 `-`，**中文與 `_` 保留**。人類決定（2026-12-01）：CMS 自動產生的圖片檔名可含中文與 `_`，列為命名規則例外（理由：台灣編輯者實務需求，不要求改英文檔名）。 | content `43cbd63`、`37e7197` |
+| **T10 刪文與孤兒圖** | 於後台刪除 3 篇測試文（`zz-test-1`、`zz-test-2`、`測試中文`）產生單一 commit（`6ecdcac`），Sveltia 只刪除當時封面引用的圖片（`cover.webp`、`螢幕擷取…webp`），**未刪**內文插圖（`test.webp`）與被替換的舊封面（`my-photo_01.webp`）。2 張孤兒圖與測試 `updatedDate` 已由 worker 於 `496f25e` 清理完成。 | content `6ecdcac`、`496f25e` |
+| **T10 移除 `site_domain: localhost`** | 核心實測完成後已於 `public/admin/config.yml` 移除 `site_domain: localhost`；移除後預設 `npm run check`／`npm run build` 通過（產出 5 篇）。日後本機再測後台須暫時加回 `site_domain: localhost`，測後移除。 | website `34814eb` |
+
+### 2. 已知限制（本步不改程式）
+
+1. **獨立素材庫無檔案類型過濾**：可上傳 2 MB 內 GIF 至 `/media` 且不會觸發內文建置檢查，須靠編輯者教學規範（素材庫勿上傳 GIF／SVG，圖片一律從文章欄位插入）。
+2. **封面無建置期副檔名檢查**：Astro `VALID_INPUT_FORMATS` 含 `gif` 與 `svg`；正常後台操作靠封面欄位 `accept` 阻擋（手改 frontmatter 不在建置檢查範圍）。
+3. **刪文與換封面會遺留孤兒圖**：Sveltia 刪文僅刪除當時封面引用之圖片，內文插圖與被替換的舊封面需日後人工清理。
+
+### 3. 未驗證項目（留待正式開放前／後續步驟，不得誤當完成）
+
+1. **iPad Safari HEIC 上傳與轉檔**：完全未驗證，列為正式開放前必測。
+2. **正式網域 `/admin/` 登入驗收**：移除 `site_domain: localhost` 後尚未部署至正式站測試登入（本機僅測過含 `site_domain: localhost` 之設定）。
+3. **JPEG（`.jpeg`）獨立樣本實測**：`config.yml` 封面 `accept` 已含 `.jpeg` 與 `image/jpeg`，本次僅實測 `.jpg`。
+4. 其餘正式開放前必辦項目（編輯者 GitHub 帳號申請與教學、組織強制 2FA、正式邀請與部署改造等，見 `cms-plan.md` 第十三節與頂層 `2026-11-23-refactor-todo.md`）。
