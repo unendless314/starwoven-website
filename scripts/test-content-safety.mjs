@@ -134,6 +134,10 @@ function cleanupFixtures() {
 function cleanupAll() {
   cleanupFixtures();
   rmSync(tempRoot, { recursive: true, force: true });
+  // 測試期間的 build 會把 Astro content data store 與 .astro/ 產物指向 tempRoot；
+  // 刪除 tempRoot 後必須一併清掉，避免下一次預設 build 沿用過期 filePath 觸發 ImageNotFound。
+  rmSync(join(root, 'node_modules/.astro/data-store.json'), { force: true });
+  rmSync(join(root, '.astro'), { recursive: true, force: true });
 }
 
 /** 寫入測試文章；檔案已存在即拋錯中止（flag 'wx'），不覆寫任何既有檔案 */
@@ -150,10 +154,9 @@ const report = (ok, name, detail = '') => {
   console.log(`${ok ? '✅' : '❌'} ${name}${detail ? `\n   ${detail}` : ''}`);
 };
 
-// 測試文章若殘留，之後的正常 build 會被它擋下。清理分兩道：
-// 1. 開始前清掉上次殘留的測試文章。這是主要防線：Windows 強制終止時程式來不及清理，
-//    且等待 build 期間訊號處理會延到 build 結束後才執行。
-//    只刪「檔名格式相符且第一行是 MARKER」者；檔名相符但無標記的視為真實文章，保留並警告。
+// 測試文章只寫入 OS 暫存目錄，即使強制中斷殘留也不會成為網站來源；清理分兩道：
+// 1. 開始前掃描複製進暫存區的 blogDir，若意外存在檔名相符且帶 MARKER 的殘留測試檔則先清除，
+//    檔名相符但無標記的視為真實文章，保留並警告。
 const STALE = /^zz-safety-test-\d+-\d+\.mdx?$/;
 for (const name of readdirSync(blogDir)) {
   if (!STALE.test(name)) continue;
