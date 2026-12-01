@@ -4,7 +4,6 @@ backend:
   repo: starwoven-studio/starwoven-content
   branch: main
   base_url: https://sveltia-cms-auth.unendless314.workers.dev
-  site_domain: localhost # 僅本機實測使用；T10 移除
 
 output:
   omit_empty_optional_fields: true
