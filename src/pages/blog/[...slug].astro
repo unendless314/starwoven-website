@@ -98,7 +98,7 @@ const formatDate = (date: Date) => {
     <div class="relative w-full aspect-16/9 sm:aspect-21/9 rounded-3xl overflow-hidden mb-12 border border-line shadow-sm bg-gradient-to-br from-accent-blue/20 via-light-bg to-star-indigo-dark/10 dark:from-star-indigo dark:via-star-indigo-dark dark:to-night">
       {post.data.coverImage ? (
         <img
-          src={post.data.coverImage}
+          src={post.data.coverImage.src}
           alt={post.data.title}
           class="w-full h-full object-cover"
         />
@@ -174,7 +174,7 @@ const formatDate = (date: Date) => {
                 <div class="aspect-16/10 rounded-xl overflow-hidden mb-3.5 bg-gradient-to-br from-accent-blue/20 via-light-bg to-star-indigo-dark/10 dark:from-star-indigo dark:via-star-indigo-dark dark:to-night border border-line flex items-center justify-center relative">
                   {other.data.coverImage ? (
                     <img
-                      src={other.data.coverImage}
+                      src={other.data.coverImage.src}
                       alt={other.data.title}
                       class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
