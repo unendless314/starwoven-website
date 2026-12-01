@@ -37,6 +37,9 @@ collections:
     public_folder: images
     slug:
       editable: true
+      pattern:
+        - '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        - '網址代稱只能使用小寫英文、數字與單一連字號（-），不得以連字號開頭或結尾，例如 reiki-daily-healing'
     summary: '{{title}}（{{pubDate}}）'
     sortable_fields: [pubDate, title]
     fields:
