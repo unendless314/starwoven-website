@@ -1,19 +1,31 @@
 #!/usr/bin/env node
 // 內容安全規則的端到端測試（CMS 規格書第六節第 1、2 點、第十三節第 1、2 點）。
 //
-// 做法：每個案例暫時放一篇測試文章到 src/content/blog/，實際跑 `astro build`，
-// 檢查「該失敗的失敗、錯誤訊息正確；該通過的通過、輸出正確」，結束後刪除測試文章。
+// 做法：每輪以 mkdtemp 在 OS 暫時目錄建立暫時 content root，複製正式 ../starwoven-content/blog（含 images/），
+// 每個案例暫時放一篇測試文章到暫存副本並以絕對 CONTENT_DIR 跑 `astro build`，
+// 檢查「該失敗的失敗、錯誤訊息正確；該通過的通過、輸出正確」，結束後刪除暫存目錄，絕不寫入正式內容 repo。
 // 用法：npm run test:content（約 1～2 分鐘；會覆寫 dist/，結束後請重新 build 再部署）
-// 不要同時執行多份（或同時另跑 build）：共用內容資料夾與 dist/，會互相干擾——這是 Astro build 本身的限制，
+// 不要同時執行多份（或同時另跑 build）：共用 dist/ 會互相干擾——這是 Astro build 本身的限制，
 // 本腳本不另加鎖（程式中斷時殘留的鎖檔反而會卡住下次執行）。若日後接 CI，於 CI 設定限制同時只跑一份。
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const blogDir = join(root, 'src/content/blog');
+const sourceContentDir = resolve(root, '../starwoven-content');
+const sourceBlogDir = join(sourceContentDir, 'blog');
+if (!existsSync(sourceBlogDir)) {
+  console.error(`❌ 找不到正式內容目錄：${sourceBlogDir}`);
+  process.exit(1);
+}
+
+const tempRoot = mkdtempSync(join(tmpdir(), 'starwoven-content-test-'));
+const blogDir = join(tempRoot, 'blog');
+cpSync(sourceBlogDir, blogDir, { recursive: true });
+
 const astroBin = join(root, 'node_modules/astro/bin/astro.mjs');
 // 每次執行用唯一檔名，且只寫入不存在的檔案、只刪自己建立的檔案：絕不碰到同名的真實文章
 const PREFIX = `zz-safety-test-${Date.now()}-${process.pid}`;
@@ -97,21 +109,36 @@ const mustPass = [
     BLANK_EXPECTS,
   ],
   ['選填欄位只有空白字元', WHITESPACE_FIELDS, '內文', BLANK_EXPECTS],
+  [
+    '有效相對封面與外部相對內文插圖',
+    "coverImage: './images/blog-a-akashic-light-v1.webp'\n",
+    '外部內容插圖：\n\n![相對插圖](./images/blog-b-akashic-intro-v1.webp)',
+    ['src="/_astro/blog-a-akashic-light-v1', '480w', '960w', 'alt="相對插圖"', 'blog-b-akashic-intro-v1'],
+  ],
 ];
 
-function build() {
-  const r = spawnSync(process.execPath, [astroBin, 'build'], { cwd: root, encoding: 'utf8' });
+function build(contentDir = tempRoot) {
+  const r = spawnSync(process.execPath, [astroBin, 'build'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, CONTENT_DIR: contentDir },
+  });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 
-function cleanup() {
+function cleanupFixtures() {
   for (const f of created) rmSync(f, { force: true });
   created.clear();
 }
 
+function cleanupAll() {
+  cleanupFixtures();
+  rmSync(tempRoot, { recursive: true, force: true });
+}
+
 /** 寫入測試文章；檔案已存在即拋錯中止（flag 'wx'），不覆寫任何既有檔案 */
 function writeFixture(ext, content) {
-  cleanup();
+  cleanupFixtures();
   const f = join(blogDir, `${PREFIX}.${ext}`);
   writeFileSync(f, content, { flag: 'wx' });
   created.add(f);
@@ -143,7 +170,7 @@ for (const name of readdirSync(blogDir)) {
 // 2. Ctrl+C（SIGINT）或被外部終止、逾時（SIGTERM）時盡量清理
 for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
   process.on(signal, () => {
-    cleanup();
+    cleanupAll();
     process.exit(code);
   });
 }
@@ -174,8 +201,17 @@ try {
     const ok = code === 0 && !existsSync(page);
     report(ok, '.mdx 檔被忽略、不產生頁面', ok ? '' : `exit=${code}`);
   }
+
+  // CONTENT_DIR 指向不存在目錄時 build 必須非零失敗
+  cleanupFixtures();
+  {
+    const missingDir = join(tempRoot, '__missing__');
+    const { code, out } = build(missingDir);
+    const ok = code !== 0 && out.includes('找不到內容目錄') && out.includes(join(missingDir, 'blog'));
+    report(ok, '應失敗：CONTENT_DIR 指向不存在目錄', ok ? '' : `exit=${code}，輸出：\n${out.slice(-800)}`);
+  }
 } finally {
-  cleanup();
+  cleanupAll();
 }
 
 console.log(failed === 0 ? '\n全部通過' : `\n${failed} 項未通過`);
