@@ -4,7 +4,8 @@
 //   1. 原始 HTML（`<script>`、`<iframe>`、`<strong>` 等一律不放行，不設白名單）
 //   2. 連結網址不在允許範圍：只允許 https:、mailto:、tel: 與站內路徑
 //   3. 圖片網址不在允許範圍：只允許 https: 與站內路徑
-//   4. 站內圖片檔不存在（防止上線後破圖）
+//   4. 內文圖片不得為 GIF 或 SVG（不分大小寫，忽略 query／hash）
+//   5. 站內圖片檔不存在（防止上線後破圖）
 //
 // 以 Markdown 解析結果（mdast）檢查，不用字串比對。
 // 以 .mjs 撰寫：astro.config.mjs 於設定階段直接 import。
@@ -43,6 +44,23 @@ export function classifyUrl(url, allowedSchemes) {
   return { ok: true, local: true };
 }
 
+function stripQueryAndHash(url) {
+  let p = normalize(url).replace(/[?#].*$/, '');
+  try {
+    p = decodeURI(p);
+  } catch {
+    // 編碼錯誤時以原字串檢查
+  }
+  return p;
+}
+
+/**
+ * @param {string} url
+ */
+function hasDisallowedImageExtension(url) {
+  return /\.(gif|svg)$/i.test(stripQueryAndHash(url));
+}
+
 /**
  * 站內圖片的檢查結果；`/` 開頭對應 public/，其餘相對於文章檔所在資料夾。
  * 解析後須仍在該資料夾內：`/../package.json` 在硬碟上找得到，但網站上不存在（瀏覽器會請求 `/package.json`）。
@@ -52,12 +70,7 @@ export function classifyUrl(url, allowedSchemes) {
  * @returns {string | null} 問題描述；沒問題回傳 null
  */
 function checkLocalImage(url, mdFile, publicDir) {
-  let p = normalize(url).replace(/[?#].*$/, '');
-  try {
-    p = decodeURI(p);
-  } catch {
-    // 編碼錯誤時以原字串檢查，找不到即報錯
-  }
+  const p = stripQueryAndHash(url);
   const base = p.startsWith('/') ? resolve(publicDir) : dirname(mdFile);
   const target = p.startsWith('/') ? resolve(base, `.${p}`) : resolve(base, p);
   const rel = relative(base, target);
@@ -107,6 +120,9 @@ export function remarkContentSafety({ publicDir }) {
     const checkImage = (node, url) => {
       const r = classifyUrl(url, IMAGE_SCHEMES);
       if (!r.ok) return problems.push(`${at(node)}：圖片${r.reason}（${url}）`);
+      if (hasDisallowedImageExtension(url)) {
+        return problems.push(`${at(node)}：內文圖片不允許 GIF 或 SVG（${url}）`);
+      }
       const issue = r.local && mdFile ? checkLocalImage(url, mdFile, publicDir) : null;
       if (issue) problems.push(`${at(node)}：${issue}（${url}）`);
     };
