@@ -353,11 +353,13 @@ else
 fi
 ```
 
-#### B5. 檢查 OpenClaw 是否仍參照舊 workspace（只回報，不修改全域設定）
+#### B5. 檢查 OpenClaw 是否仍參照舊 workspace（僅列檔名、不輸出內容、不修改全域設定）
+
+> ⚠️ 嚴禁輸出 `/root/.openclaw/` 內檔案內容（避免洩漏設定或憑證）；僅以 `grep -rl` 列出命中之檔案路徑。
 
 ```bash
 ls -la /root/.openclaw/workspace/starwoven-workspace
-grep -rn 'starwoven-workspace' /root/.openclaw/ 2>/dev/null | head -n 30 || true
+grep -rl 'starwoven-workspace' /root/.openclaw/ 2>/dev/null | head -n 30 || true
 ```
 
 ### 預期結果
