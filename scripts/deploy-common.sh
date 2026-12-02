@@ -222,7 +222,7 @@ _state_sanitize() {
   printf '%s' "$1" | tr -d '[:space:]'
 }
 
-state_write() {
+_state_write_unlocked() {
   local state_file="${1:-$DEPLOY_STATE_FILE}"
   local state_dir
   state_dir="$(dirname "$state_file")"
@@ -249,4 +249,21 @@ state_write() {
 
   chmod 0640 "$tmp_file" 2>/dev/null || true
   mv -f "$tmp_file" "$state_file"
+}
+
+state_write() {
+  local state_file="${1:-$DEPLOY_STATE_FILE}"
+  local state_dir
+  state_dir="$(dirname "$state_file")"
+  if [ ! -d "$state_dir" ]; then
+    printf 'ERROR: state directory does not exist: %s\n' "$state_dir" >&2
+    return 1
+  fi
+
+  (
+    umask 027
+    exec 8>"$state_dir/.state.lock"
+    flock -x 8
+    _state_write_unlocked "$state_file"
+  )
 }

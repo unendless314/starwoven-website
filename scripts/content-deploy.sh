@@ -123,9 +123,27 @@ fi
 
 exec 9<>"$DEPLOY_LOCK_FILE"
 if ! flock -n 9; then
-  # 未取得共用部署鎖時不寫入共用 state，避免以過期快照覆寫持鎖者的最新狀態；改於 journal 記錄 locked 後跳過
-  deploy_log "content-deploy: result=locked (deploy lock busy, skipping)"
-  exit 0
+  # 取得短暫的 .state.lock（與 deploy.sh／deploy-common.sh 的 state_write 互斥），
+  # 再確認一次部署鎖：若仍忙碌才以最新 state 寫入 locked 與 last_check_at，避免以過期快照覆寫持鎖者狀態。
+  LOCKED_STATE_DIR="$(dirname "$DEPLOY_STATE_FILE")"
+  if [ ! -d "$LOCKED_STATE_DIR" ]; then
+    deploy_log "ERROR: content-deploy: state directory does not exist: $LOCKED_STATE_DIR" >&2
+    exit 1
+  fi
+  OLD_UMASK="$(umask)"
+  umask 027
+  exec 8>"$LOCKED_STATE_DIR/.state.lock"
+  umask "$OLD_UMASK"
+  flock -x 8
+  if ! flock -n 9; then
+    state_read
+    STATE_LAST_CHECK_AT="$(deploy_now_utc)"
+    STATE_RESULT="locked"
+    _state_write_unlocked "$DEPLOY_STATE_FILE"
+    exec 8>&-
+    exit 0
+  fi
+  exec 8>&-
 fi
 
 NOW_UTC="$(deploy_now_utc)"

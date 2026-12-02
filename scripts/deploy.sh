@@ -128,10 +128,12 @@ state_write() {
     "$(state_sanitize "$STATE_PEAK_RSS_KIB")" \
     "$(state_sanitize "$STATE_ARTICLE_COUNT")")"
 
-  # 以建置帳號執行原子寫入，避免 root 在 build 可寫目錄內進行 chown/chmod/mv
+  # 以建置帳號執行原子寫入（並持 .state.lock 與內容部署的 locked 寫入互斥），避免 root 在 build 可寫目錄內進行 chown/chmod/mv
   printf '%s\n' "$payload" | runuser -u "$BUILD_USER" -- /bin/bash -c '
     set -euo pipefail
     umask 027
+    exec 8>"$1/.state.lock"
+    flock -x 8
     tmp_file="$(mktemp "$1/.state.tmp.XXXXXX")"
     cat > "$tmp_file"
     chmod 0640 "$tmp_file"
