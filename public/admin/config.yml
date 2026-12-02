@@ -1,0 +1,71 @@
+# Sveltia CMS 設定（與 src/content.config.ts 同步）
+backend:
+  name: github
+  repo: starwoven-studio/starwoven-content
+  branch: main
+  base_url: https://sveltia-cms-auth.unendless314.workers.dev
+
+output:
+  omit_empty_optional_fields: true
+
+# 全站預設（Sveltia 要求必填）；blog 欄目與內文另覆寫為文章相對的 images/
+media_folder: /media
+public_folder: /media
+
+media_libraries:
+  default:
+    config:
+      max_file_size: 2000000 # 2 MB
+      slugify_filename: true
+      transformations:
+        raster_image:
+          format: webp
+          quality: 85
+          width: 1920
+          height: 1920
+
+collections:
+  - name: blog
+    label: 星靈專欄
+    label_singular: 文章
+    folder: /blog
+    create: true
+    extension: md
+    format: frontmatter
+    media_folder: images
+    public_folder: images
+    slug:
+      editable: true
+      pattern:
+        - '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        - '網址代稱只能使用小寫英文、數字與單一連字號（-），不得以連字號開頭或結尾，例如 reiki-daily-healing'
+    summary: '{{title}}（{{pubDate}}）'
+    sortable_fields: [pubDate, title]
+    fields:
+      - { name: title, label: 標題, widget: string }
+      - { name: description, label: 摘要, widget: text, hint: 顯示在文章列表與搜尋結果 }
+      - { name: pubDate, label: 發布日期, widget: datetime, type: date, picker_utc: true }
+      - { name: updatedDate, label: 更新日期, widget: datetime, type: date, picker_utc: true, required: false }
+      - { name: author, label: 作者, widget: string, default: 星靈織語, required: false }
+      - { name: authorRole, label: 作者頭銜, widget: string, required: false }
+      - name: category
+        label: 分類
+        widget: select
+        default: 心靈隨筆
+        required: false
+        options: [光與阿卡西, 靈氣與脈輪, 命理與占卜, 心靈隨筆]
+      - { name: tags, label: 標籤, widget: list, required: false }
+      - name: coverImage
+        label: 封面圖
+        widget: image
+        required: false
+        accept: .jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic
+      - { name: readTime, label: 閱讀時間, widget: string, default: 5 分鐘, required: false }
+      - { name: featured, label: 精選置頂, widget: boolean, default: false, required: false }
+      - name: body
+        label: 內文
+        widget: markdown
+        media_folder: images
+        public_folder: images
+        linked_images: false
+        captioned_images: false

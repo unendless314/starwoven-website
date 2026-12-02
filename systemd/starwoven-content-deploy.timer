@@ -1,0 +1,18 @@
+# 星靈織語 Starwoven — 內容自動部署排程（CMS 第 3 步）
+# 安裝（root:root 0644）：
+#   install -o root -g root -m 0644 systemd/starwoven-content-deploy.timer /etc/systemd/system/starwoven-content-deploy.timer
+#   systemctl daemon-reload
+# 啟用（須於首次完整程式部署與手動內容建置驗收通過後才執行）：
+#   systemctl enable --now starwoven-content-deploy.timer
+# 說明：每 5 分鐘輪詢內容 repo，AccuracySec=1s；本階段不啟用每日強制重建，亦不設 Persistent=true。
+
+[Unit]
+Description=Run Starwoven CMS content auto-deploy every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=1s
+Unit=starwoven-content-deploy.service
+
+[Install]
+WantedBy=timers.target

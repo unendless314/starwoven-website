@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import CTAButton from '../../components/CTAButton.astro';
 import CategoryIcon from '../../components/CategoryIcon.astro';
@@ -97,10 +98,13 @@ const formatDate = (date: Date) => {
     <!-- 文章專屬封面橫幅 (Cover Banner) -->
     <div class="relative w-full aspect-16/9 sm:aspect-21/9 rounded-3xl overflow-hidden mb-12 border border-line shadow-sm bg-gradient-to-br from-accent-blue/20 via-light-bg to-star-indigo-dark/10 dark:from-star-indigo dark:via-star-indigo-dark dark:to-night">
       {post.data.coverImage ? (
-        <img
+        <Image
           src={post.data.coverImage}
+          widths={[480, 960, 1440]}
+          sizes="(min-width: 1024px) 960px, 100vw"
           alt={post.data.title}
           class="w-full h-full object-cover"
+          loading="eager"
         />
       ) : (
         <div class="w-full h-full flex flex-col justify-between p-6 sm:p-10 relative overflow-hidden">
@@ -173,8 +177,10 @@ const formatDate = (date: Date) => {
                 <!-- 迷你封面圖槽 -->
                 <div class="aspect-16/10 rounded-xl overflow-hidden mb-3.5 bg-gradient-to-br from-accent-blue/20 via-light-bg to-star-indigo-dark/10 dark:from-star-indigo dark:via-star-indigo-dark dark:to-night border border-line flex items-center justify-center relative">
                   {other.data.coverImage ? (
-                    <img
+                    <Image
                       src={other.data.coverImage}
+                      widths={[480, 960, 1440]}
+                      sizes="(min-width: 1024px) 960px, 100vw"
                       alt={other.data.title}
                       class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />

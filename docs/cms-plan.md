@@ -177,7 +177,8 @@
 3. **Sveltia 設定檔放網站 repo**（`public/admin/config.yml`）：編輯者改不到表單驗證；表單與 `content.config.ts` 同 repo、一起改一起上線。
    該檔必然公開（瀏覽器須讀取），**不得放任何密碼或金鑰**。網站 repo 維持公開（2026-11-24 掃描全部歷史，未發現機密）。
 4. **VPS 以唯讀 deploy key 拉取內容 repo**：只開這一個 repo、唯讀、不綁個人；不用個人權杖。
-   鑰匙由建置帳號產生、不得進任何 repo；列入第十二節第 7 項歸屬清單（位置、外洩時更換步驟）；重建 VPS 時重新產生並登記。
+   - **歸屬與位置**：由建置帳號 `starwoven-build` 產生 ed25519 金鑰於 `/home/starwoven-build/.ssh/id_ed25519_starwoven_content`（`0600`；公鑰 `.pub` 為 `0644`），搭配 `/home/starwoven-build/.ssh/config`（`Host github.com`、`IdentitiesOnly yes`、`0600`）與已驗證 fingerprint 的 `known_hosts`（`0600`）；不得進任何 repo，列入第十二節第 7 項歸屬清單。
+   - **外洩或重建 VPS 時更換步驟**：以 `starwoven-build` 產生新 key → 人類於 `starwoven-studio/starwoven-content` Settings → Deploy keys 登記新公鑰（不勾 Allow write access）→ 驗證 `git ls-remote` 成功 → 於 GitHub 撤銷舊 key 並刪除 VPS 舊私鑰（完整指令見 `docs/cms-step3-vps-sop.md` 段 C／G；待 VPS 實測）。
 5. **以非 root 專用帳號建置**（第七節第 4 小節）：圖片處理程式若有漏洞，特製圖片可能在建置時執行程式；專用帳號讀不到 `/etc/starwoven/app.env` 與同機其他服務。
 6. **建置前檢查內容 repo 不含符號連結**：防止以捷徑檔讀取伺服器上的機密檔。
 7. **組織強制成員開啟兩步驟驗證**：正式邀請編輯者時開啟。
@@ -194,7 +195,7 @@
   - **預留拆分**：新增 AI 功能遵守 `ai-platform-plan.md` 第十節檢查清單，日後要拆就是整個資料夾搬出。
 
 **資料夾結構**：工作區頂層 `starwoven-workspace/` 本身不是 git repo（避免巢狀 git），其下並排 `starwoven-website/`、`starwoven-content/`（詳見工作區 `AGENTS.md`）。
-VPS 現為 `/root/.openclaw/workspace/starwoven-workspace/`，部署改造時搬至 `/srv/starwoven-workspace/`（第七節第 4 小節）。跨 repo 一律用相對路徑。
+VPS 工作區定案於 `/srv/starwoven-workspace/`（由原 `/root` 下舊路徑同檔案系統搬移，詳見第七節第 4 小節與 `docs/cms-step3-vps-sop.md`；待 VPS 實測）。跨 repo 一律用相對路徑。
 
 ---
 
@@ -213,32 +214,31 @@ VPS 現為 `/root/.openclaw/workspace/starwoven-workspace/`，部署改造時搬
 - **不用 GitHub Actions**：設定檔須放在內容 repo，編輯者有寫入權，可改寫設定檔竊取存在 GitHub 的 VPS 登入鑰匙。
 - **不用 webhook（暫不需要）**：VPS 須對外開放接聽網址並正確驗證簽章，多一段要維護、可能寫錯的程式。日後嫌慢可加 webhook 呼叫同一支腳本，其餘不變。
 - 每次先以 `git ls-remote` 比對版本號（數 KB），有新 commit 才拉取與建置；建置次數取決於發文量，與間隔無關。
-- systemd timer：輪詢 timer 設 `AccuracySec=1s`（預設 1 分鐘，會延後觸發）；每日重建 timer 用 `OnCalendar=` 加 `Persistent=true`（關機錯過時開機補跑）。
+- systemd timer：輪詢 timer（`systemd/starwoven-content-deploy.timer`）設 `OnCalendar=*:0/5`、`AccuracySec=1s`（預設 1 分鐘，會延後觸發），**不設 `Persistent=true`**；每日重建 timer（規劃於第二階段才實作，本階段不建立）屆時再另以 `OnCalendar=` 加 `Persistent=true` 處理。
 
 ### 2. 兩套部署腳本
 
-| | 程式部署（`scripts/deploy.sh`，既有） | 內容部署（新增） |
+| | 程式部署（正本 `scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`） | 內容部署（`scripts/content-deploy.sh`） |
 | :--- | :--- | :--- |
-| 觸發 | 開發者手動 | 定時檢查到新 commit |
-| 拉取 | 網站 repo（手動 `git pull`）＋**內容 repo 一併拉到最新** | **只拉內容 repo** |
-| `npm ci` | 會 | 不會 |
-| 建置、結構檢查、同步靜態網站 | 會 | 會 |
-| 同步 AI 後端、重啟服務 | 會（線上占星中斷數秒） | 不會 |
+| 觸發 | 開發者／root 人工觸發 | `starwoven-content-deploy.timer` 每 5 分鐘輪詢 |
+| 拉取 | 網站 repo（`starwoven-build` 先 `git pull --ff-only` 並重裝固定副本）＋**內容 repo 一併拉到最新** | **只拉內容 repo**（不拉 website） |
+| `npm ci` | 會（`scripts/program-build.sh`；`.deploy-app/` 另有 `npm ci --omit=dev`） | 不會 |
+| 建置、結構檢查、同步靜態網站 | 會（經 `scripts/deploy-common.sh`＋`scripts/check-public-env.mjs`＋`/usr/local/sbin/starwoven-publish-static`） | 會（經 `scripts/deploy-common.sh`＋無參數 `sudo -n /usr/local/sbin/starwoven-publish-static`） |
+| 同步 AI 後端、重啟服務 | 會（`/usr/local/sbin/starwoven-publish-app`＋重啟 `starwoven-app` 與冒煙；線上占星中斷數秒） | 不會 |
 
-**內容部署不得拉取網站 repo**：網站程式維持上次 `deploy.sh` 部署的版本，不會順帶上線尚未準備好的程式碼；開發者照現行方式推送程式即可。
+**內容部署不得拉取網站 repo**：網站程式維持上次程式部署的版本，不會順帶上線尚未準備好的程式碼；開發者照現行方式推送程式即可。
 例外：開發者部署了「需要新內容欄位」的程式碼時，須同時更新內容 repo，否則下一次內容部署會建置失敗（維持原站並通知）。
 
-內容部署腳本的要求：
-1. **加鎖**（`flock`）：與程式部署**共用同一把鎖**，不得同時寫入網站目錄。
-2. **建置、結構檢查、同步**：兩支腳本共用同一份實作，避免日後只改一邊。
-3. **合併多次發布**：檢查間隔內的多次 commit 自然合併為一次建置。Sveltia 一次發布產生「先圖、後文」兩個 commit，
-   為避免剛好在中間建置：**遠端最新 commit 產生不到 1 分鐘，本輪跳過**（即使拆成兩次建置也無害：圖先到、文後到）。
-4. **防呆**：內容資料夾不存在即建置失敗（第 3 小節）；同步前確認文章數不為 0；確認內容 repo 不含符號連結。
-5. **建置失敗時維持原站**：先建置成功、通過結構檢查，才同步到網站根目錄。
-6. **失敗不重試**：同一版本失敗後不再重建，有新 commit 才再試；同一錯誤只通知一次。
-7. **記憶體上限**：VPS 無 swap，與 AI 服務共用記憶體，建置須設上限。
-8. **每日強制重建**（第二階段起，下架日期需要，第五節第 6 小節）：沒有新 commit 也重建；但遠端版本已在狀態檔標為失敗時跳過（與第 6 點一致）。
-9. **log 不得過濾錯誤訊息；成功與否只看本次執行結果**，不從累積的 log 找字樣（同機另一 Astro 站建置失敗 10 天未被發現的教訓）。
+內容部署腳本的實作規格（本機已完成與測試，VPS 行為待 VPS 實測）：
+1. **加鎖**（`flock`）：與程式部署**共用同一把鎖** `/var/lib/starwoven-deploy/deploy.lock`（`root:starwoven-build` `0660`，目錄 `root:root` `0755`）；程式部署阻塞等待，內容部署採 non-blocking（拿不到鎖時透過寫入鎖 `.state.lock` 只更新 `last_check_at` 與 `result=locked`，不上架）；父行程鎖 fd 涵蓋 `sudo` 上架與狀態寫入全程。
+2. **建置、結構檢查、同步**：兩套流程共用 `scripts/deploy-common.sh`（內容檢查與 build）與 `/usr/local/sbin/starwoven-publish-static`（先複製 `dist/` 至 `/var/lib/starwoven-deploy/.publish-static.XXXXXX` 0700 暫存快照消除 TOCTOU，再 `rsync -a --delete --delete-after --delay-updates --exclude=.well-known` 並設 `www-data:www-data`、`u=rwX,go=rX`）。程式部署於任何 rsync 前另以 `starwoven-build` 執行 `scripts/check-public-env.mjs` 驗證三個 `PUBLIC_*_API_URL` 已編入 `dist/client/`。
+3. **合併多次發布**：一輪至多建置一個明確 candidate SHA。新 SHA 才 `git fetch`；以 `git show -s --format=%ct <candidate>` 判斷未滿 60 秒時不 merge，寫 `pending_sha` 與 `result=skipped_fresh` 跳過；下一輪同 SHA 直接讀本地物件（不重用舊 `FETCH_HEAD`），滿 60 秒才確認乾淨可 fast-forward 並 `git merge --ff-only <candidate>`。
+4. **防呆**：`blog/` 存在、內容 repo 無符號連結、**只計算 `blog/**/*.md`** 且大於 0（根目錄 `README.md` 不得計入）；root 靜態上架器獨立重算文章數並檢查 `dist/client/{index.html,404.html}`、`dist/server/entry.mjs` 與產物無 symlink。
+5. **建置失敗時維持原站**：所有 build 與檢查在 rsync 前完成，失敗即不碰線上。第一次上線切換前由 `docs/cms-step3-vps-sop.md` 執行一次性 root-only 手動備份（static 含 `.well-known`、app 全量）與還原（rsync 前失敗不還原；同步已開始或線上已變才整套還原 static＋app、停用 timer）；常態不另建自動回滾系統。
+6. **失敗不重試**：建置開始前即預寫 `attempted_sha` 與 `result=failed`（防止 cgroup OOM 時 unit 被 stop 而漏記失敗導致每 5 分鐘重複觸發），成功才改寫 `result=success`；同一 `attempted_sha` 失敗後不再自動重建，須有新 commit 或經人工執行完整程式部署才重試。
+7. **記憶體上限（2026-12-02 更正實況）**：2026-12-02 VPS 實機盤點為 RAM 7.5 GiB（available 4.8 GiB）、**實機有 4 GiB swap（已用 2 GiB）**（取代先前「無 swap」假設）。為免建置排擠 AI 與同機服務或吃 swap，內容 service（`systemd/starwoven-content-deploy.service`）與人工程式 build 的 `systemd-run` transient unit 均固定套用三項上限：`NODE_OPTIONS=--max-old-space-size=2048`、`MemoryMax=3G`、`MemorySwapMax=0`（建置 cgroup 禁用 swap；主機既有 swap 與其他服務不變）。首次真實建置峰值待 VPS 實測後由人類決定是否調整。
+8. **每日強制重建**（第二階段起，下架日期需要，第五節第 6 小節）：本階段不實作，timer 不設 `Persistent=true` 或每日日曆觸發。
+9. **log 不得過濾錯誤訊息；成功與否只看本次執行結果**：以 `/usr/bin/time -v` 量測並記錄本次 `build_seconds`、`peak_rss_kib`、`article_count` 與 exit status；不從累積的歷史 log grep 字樣判定成功（同機另一 Astro 站建置失敗 10 天未被發現的教訓）。
 
 ### 3. 內容接入方式：`CONTENT_DIR` 直接讀取（2026-11-24 定案）
 
@@ -252,25 +252,26 @@ VPS 現為 `/root/.openclaw/workspace/starwoven-workspace/`，部署改造時搬
   重新評估時機：第二位開發者加入，或要設自動檢查（CI）時。
 - **本機開發注意**：開發前先 `git pull` 內容 repo；切換內容來源前先停 dev 並刪 `.astro/`（否則出現 `LocalImageUsedWrongly`）；注意 Windows／Linux 檔名大小寫差異。
 
-### 4. 建置帳號與 VPS 資料夾（2026-11-24 定案方向，部署改造時動手）
+### 4. 建置帳號與 VPS 資料夾（2026-12-02 定案實作，待 VPS 實測）
 
-- 建置改以非 root 專用帳號（暫名 `starwoven-build`）執行；不沿用 AI 服務帳號 `starwoven`，以免削弱服務隔離。
-- `/root` 為 `drwx------`，一般帳號進不去，因此 VPS 上的 repo 搬至 `/srv/starwoven-workspace/`（選 `/srv` 而非家目錄：路徑與帳號名稱脫鉤）。搬完移除舊位置，VPS 只留一份。
-- 權限分工：建置帳號負責拉取、建置、持有 deploy key；root 只做同步到 `/var/www/starwoven` 與重啟服務。
-- **建置帳號與 root 的交接**（防止為了「能上架」給建置帳號過大權限，使隔離失效）：
-  - 由 root 擁有、建置帳號**不可修改**的固定上架程式（腳本或 systemd unit），只把固定位置的建置產物（`/srv/.../dist/client/`）經結構檢查後同步到固定的 `/var/www/starwoven`。
-  - 不接受任何參數（來源與目的地寫死）；建置帳號只能觸發它。若用 sudo，只開放這一個完整指令路徑，不得開放 `rsync`、`chown` 或整支部署腳本。
-  - 正式實作時明列各檔案與資料夾的擁有者、權限，以及建置帳號可執行的指令。
-- 與 B 層命名（`starwoven-app`、`/var/www/starwoven`、certbot webroot）一起設計，伺服器只動一次；
-  新部署腳本與 VPS agent 的操作說明由開發端寫好後交付。最晚在開放給全部編輯者之前完成。
+- 建置以非 root 專用系統帳號 `starwoven-build`（`/usr/sbin/nologin`）執行；不沿用 AI 服務帳號 `starwoven`，避免削弱服務隔離。
+- `/root` 為 `drwx------`，一般帳號進不去，因此 VPS 工作區搬至 `/srv/starwoven-workspace/`（`root:starwoven-build` `0750`，build 可進入但不能刪換兩個 repo 目錄項；`starwoven-content` 須先由 root 預建 `starwoven-build:starwoven-build` `0750` 空目錄再交 build clone）。搬完待驗收後移除舊位置，VPS 只留一份。
+- **`.env` 搬移與驗收**：`starwoven-website/.env` 隨 repo 同檔案系統 `mv` 至 `/srv`，設為 `starwoven-build:starwoven-build` `0600`（`starwoven` 與 `www-data` 不可讀），僅允許包含 `PUBLIC_*` 變數（須含 `PUBLIC_WISHLIST_API_URL`、`PUBLIC_BOOTH_API_URL`、`PUBLIC_GACHA_API_URL`）；程式部署 rsync 前以 `scripts/check-public-env.mjs` 零洩漏比對產物（只輸出 `PASS`/`FAIL`），上線後由人類目視三功能為正式 live 非 demo 狀態。
+- **三帳號權限分工與 root 交接**：
+  - `starwoven-build`：拉取 repo、執行 `npm`／build、於 `.deploy-app/` staging 執行 `npm ci --omit=dev`、持有內容 repo 唯讀 deploy key、讀寫狀態檔；讀不到 `/etc/starwoven/app.env`。
+  - `root` 固定安裝副本（`root:root` `0755`，root 不得直接執行 repo 腳本或 root `npm`）：
+    - `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`）：人工程式部署 orchestrator。
+    - `/usr/local/sbin/starwoven-publish-static`（正本 `scripts/publish-static.sh`）：固定無參數靜態上架器；`/etc/sudoers.d/starwoven-build`（`root:root` `0440`，正本 `deploy/starwoven-build.sudoers`，檔名不得含 `.`）僅開放單行 `starwoven-build ALL=(root) NOPASSWD: /usr/local/sbin/starwoven-publish-static ""`。
+    - `/usr/local/sbin/starwoven-publish-app`（正本 `scripts/publish-app.sh`）：僅 root 可執行（build 無 sudo 權），於 `/var/lib/starwoven-deploy/.publish-app.XXXXXX` 建 0700 暫存快照、事前掃描拒絕絕對與逃逸 symlink 後以 `rsync -a --delete --safe-links` 同步至 `/opt/starwoven-app` 並設 `root:root`、`u=rwX,go=rX`。
+- **B 層命名已定案維持現名（2026-12-02）**：`/var/www/starwoven`、`/opt/starwoven-app`、`/etc/starwoven/app.env`、`starwoven-app`、帳號 `starwoven` 均維持不改；完整帳號／權限表與七段式 VPS 執行步驟見 `docs/cms-step3-vps-sop.md`。
 
 ### 5. 建置失敗通知（2026-11-24 定案：第一階段不做即時推播）
 
 - **主要**：編輯者發現網站未更新即回報開發窗口。教學須說明：「後台顯示『已發布』只代表存檔成功；超過 15 分鐘網站仍未更新，請通知開發窗口。」
-- **輔助**：腳本維護一行**狀態檔**（最後檢查時間、最後建置時間、版本、結果、連續失敗起點）；
-  VPS 的 OpenClaw agent 每日 Telegram 回報時**只讀狀態檔**，失敗才查完整 log。「最後檢查時間」停滯即代表排程停擺。
-- **log**：沒有新內容時不寫 log（只更新狀態檔）；建置時完整記錄（未過濾的錯誤、建置秒數、最高記憶體、文章數，用於觀察增長趨勢）；
-  寫入 systemd journal，設保留期限與容量上限（`MaxRetentionSec`、`SystemMaxUse`、`SystemKeepFree`）。journald 為全機共用設定，須確認同機其他服務的保留需求。
+- **輔助**：程式部署與內容部署共用同一狀態檔 `/var/lib/starwoven-content-deploy/state`（單行 `key=value` 11 欄位：`last_check_at`、`last_build_at`、`last_build_seconds`、`remote_sha`、`pending_sha`、`attempted_sha`、`last_success_sha`、`result`、`failure_since`、`peak_rss_kib`、`article_count`；所有寫入均透過同目錄 `.state.lock` 串行原子 rename）；
+  VPS 的 OpenClaw agent 每日 Telegram 回報時**只讀狀態檔**，失敗才查完整 journal。「最後檢查時間」停滯即代表排程停擺。不另新增通知去重機制：同 SHA 不重建自然避免重複 build 錯誤，失敗期間每日回報照常顯示目前失敗狀態。
+- **log 與 journald**：無新內容或鎖忙時腳本不寫自訂 log（只更新狀態檔；systemd 自身的 Started／Finished metadata 屬可接受的排程紀錄，不關閉 journal）；建置時完整輸出至當次 systemd journal。
+  journald 為全機共用設定，repo 正本 `deploy/journald-starwoven.conf` 採**條件式安裝**（保留註解欄位不預填未核准數值），須待 `docs/cms-step3-vps-sop.md` 段 A 盤點現行設定與他站需求並經人類核准數值後，才填入並安裝至 `/etc/systemd/journald.conf.d/starwoven.conf`；未核准則維持主機原設定。
 - 建置失敗時讀者看到上一版網站，之後所有發布（新增、修改、刪除）都會卡住，修好後一次上線。
 - 日後若需要：失敗時即時推播至 Telegram。不採 Email（設定麻煩、易被當垃圾信）、GitHub Issue（需要可寫入的權杖）；LINE Notify 已於 2025 年停止服務。
 
@@ -340,7 +341,7 @@ VPS 現為 `/root/.openclaw/workspace/starwoven-workspace/`，部署改造時搬
   - 「No fabrication」：CMS 內容由編輯者負責，開發者不草擬。
   - 「Styling conventions」：刪除「粗體緊鄰全形引號時改用 `<strong>`」（第六節第 2 點換引擎後不再需要）；
     既有部落格的 `<strong>` 隨文章搬入內容 repo 時改回 `**`。
-  - 「Deployment」：增列內容部署流程；VPS 搬至 `/srv` 後更新 repo 路徑（工作區頂層 `AGENTS.md` 同步）。
+  - 「Deployment」：已同步 `/srv/starwoven-workspace/` 路徑、三帳號分工與兩種部署流程（工作區頂層 `AGENTS.md` 同步；待 VPS 實測）。
 - **`content-inventory.md`**：第 1.1 節（輪播）、第 3.3 節（交流會）、第 3.4 節（工作坊）及部落格相關記載，遷移後改為「見 CMS」。
 - **`known-issues/README.md`**：第 22 項（奧剛塔短影音與文案待業主確認）於工作坊遷移後改由編輯者在 CMS 處理。
 - **`design-assets/announcements/`**：輪播遷移後封存退役（不刪除既有原檔、不再放新檔）；理由：開發端不再經手海報，且該資料夾被 git 忽略、本來只存在開發機上。網站用的 WebP 仍保存在內容 repo。
@@ -376,7 +377,7 @@ VPS 現為 `/root/.openclaw/workspace/starwoven-workspace/`，部署改造時搬
 | 5 | 圖片大小上限、上傳轉檔參數（最大寬度等）（第八節）；驗證時上限 10 MB 太寬，建議 2～3 MB | 開發者 |
 | 6 | 網站 repo 是否移入 `starwoven-studio` 組織（會再改一次 git 遠端網址，GitHub 會自動轉址） | 開發者 |
 | 7 | 整理「服務與帳號歸屬清單」（Hetzner、網域、Google 帳號、GA、AI 供應商、Cloudflare、GitHub 組織與 App、內容 repo deploy key 等），供日後交接；能以業主或團隊名義申請者，優先以其名義申請 | 開發者／業主 |
-| 8 | B 層命名：`starwoven-app` 服務名稱（日後若有其他後端會分不清）、`/var/www/starwoven` 等是否改名（改網站目錄須同步 certbot webroot）；與第七節第 4 小節一起決定 | 開發者 |
+| 8 | ~~B 層命名~~：**已結案（2026-12-02 定案維持現名）**——`/var/www/starwoven`、`/opt/starwoven-app`、`/etc/starwoven/app.env`、`starwoven-app` 與帳號 `starwoven` 均不改名（同機他站已以前綴區分、certbot webroot 綁定 `/var/www/starwoven`）；僅工作區搬至 `/srv/starwoven-workspace/` | 開發者（已定案） |
 
 ---
 

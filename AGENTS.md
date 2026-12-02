@@ -10,20 +10,22 @@ pre-build planning repo and is obsolete.
 
 - Stack: **Astro ^7.4.5**（Node ≥ 22.23.4；DEC-081） (`output: 'static'`) + **Tailwind CSS v4** via
   `@tailwindcss/vite` (CSS-first config in `src/styles/global.css`; no
-  `tailwind.config.*`). No JS framework, no CMS.
+  `tailwind.config.*`). No JS framework；部落格內容由 Sveltia CMS（`public/admin/`，鎖定 0.271.2）維護於並排內容 repo `../starwoven-content`。
 - **`@astrojs/node` (standalone) adapter** since DEC-073: every page is still
   prerendered; the only on-demand routes are `POST /api/tarot/reading` and
   `POST /api/astro-cards/reading` (`prerender = false`). Build output is `dist/client/`（static）＋`dist/server/`（Node）.
 - Commands: `npm run dev`（前後端一起，API 讀 `.env` 的 `AI_*`／`TAROT_*`／`ASTROCARDS_*`）· `npm run build`
   (→ `dist/client/` + `dist/server/`) · `npm run preview` · `npm run check`（`astro check`
   型別檢查；`npm run build` 不做型別檢查，改動 TS 後須另跑，應為 0 errors）·
-  `npm run test:content`（內容安全規則端到端測試，逐案實際 build；改動 Markdown 設定、
-  `content.config.ts` 或檢查程式後須跑，應全部通過；會覆寫 `dist/`）。
+  `npm run test:content`（內容安全規則端到端測試，逐案實際 build；改用 OS 暫存副本，不改動 `../starwoven-content`；改動 Markdown 設定、
+  `content.config.ts` 或檢查程式後須跑，應全部通過；會覆寫 `dist/`，測試後須重跑 `npm run build`）。
   `typescript` 固定 `^6`：`@astrojs/check` 0.9.x 不支援 TypeScript 7，待其支援再升。
+- **外部內容來源**：`src/content.config.ts` 以程式檔位置推導預設 `CONTENT_DIR=../starwoven-content`（不受執行 cwd 影響；缺 `<CONTENT_DIR>/blog` 目錄即非零失敗）。本機開發或建置前請先 `git -C ../starwoven-content pull`；切換 `CONTENT_DIR` 或拉取新內容後若遇 `LocalImageUsedWrongly` 等暫存異常，先停 dev、刪 `.astro/`（與 `node_modules/.astro/`）再重啟。
 
 ## Canonical sources of truth (read these first, in order)
 
-文件一律在 `docs/`；素材原檔（AI 生成圖、實拍照、海報原檔）在 `design-assets/`，不會上線。
+文件一律在 `docs/`；網站程式 repo 自管素材原檔（AI 生成圖、實拍照、海報原檔）在 `design-assets/`，不會上線。
+**CMS 維護內容除外**：由 Sveltia CMS 管理的內容（目前為 `../starwoven-content/blog` 部落格文章與圖片）正本在內容 repo，由編輯者負責，不適用以下文案 SSOT 清單。
 
 1. `docs/decisions.md` — 決策紀錄（只記「為什麼」：架構選型、範疇／IA 變更、商業規則、
    決定不做的事；2026-11-12 精簡，編號跳號屬正常）。If any other doc conflicts
@@ -50,7 +52,7 @@ pre-build planning repo and is obsolete.
 /services     services.astro         11 項服務雙欄大卡片，依 4 分類分區（塔羅/星盤/靈數/八字/臼井靈氣/阿卡西/毛孩溝通／天使靈氣／亢達里尼靈氣／靈擺調頻／脈輪檢測；DEC-087／DEC-089）
 /courses      courses.astro          循環課程（圖片常態外顯+手風琴詳情）/ 實體交流會 / 主題工作坊（分類快捷鍵；DEC-088）
 /blog         blog/index.astro       星靈專欄列表（分類過濾 + 精選置頂）
-/blog/[slug]  blog/[...slug].astro   文章內頁（Content Collections，src/content/blog/ 共 5 篇）
+/blog/[slug]  blog/[...slug].astro   文章內頁（Content Collections，../starwoven-content/blog/ 共 5 篇；coverImage 經 <Image> 產生響應式尺寸）
 /tarot        tarot.astro            線上塔羅抽卡（AI 解讀）MVP Demo——noindex、不在導覽列（DEC-073）
 /astro-cards  astro-cards.astro      線上占星抽卡（AI 解讀）——導覽列「線上占星」、開放索引（DEC-080／DEC-082）
 /gacha       gacha.astro            星靈扭蛋（抽獎碼兌換服務體驗）MVP Demo——noindex、不在導覽列（DEC-083）
@@ -132,7 +134,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - 部落格文章**不寫死課程的星期、時段、講師、價格**，一律連至
   `/courses#recurring`。
 - **Markdown 內文不得含原始 HTML**（`<strong>` 也不行；粗體用 `**`，緊鄰「」亦可）、連結只允許
-  `https:`／`mailto:`／`tel:`／站內路徑、站內圖片須存在，否則建置失敗。檢查程式
+  `https:`／`mailto:`／`tel:`／站內路徑、站內圖片須存在且不得引用 `.gif`／`.svg`（含路徑正規化後之副檔名檢查），否則建置失敗。檢查程式
   `src/lib/content/remark-content-safety.mjs`，引擎為 `unified()`＋`remark-cjk-friendly`（`cms-plan.md` 第六節第 2 點）。
 - Every page sets its own `<title>` and meta description. OG image：各頁未個別傳入
   `ogImage`，共用 Layout 預設值 `/assets/common-b-og-image-v1.jpg`（1200×630；
@@ -140,6 +142,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 
 ## Asset management (human-led, WebP mandatory)
 
+- **適用範圍**：以下 `design-assets/` 與 `public/assets/` 規則僅限**網站程式 repo 自管素材**；CMS 上傳圖片（存於 `../starwoven-content/blog/images/`）依下方 CMS 圖片規則管理，不登錄於 `docs/image-prompts.md`。
 - Naming: `[分頁代碼]-[圖片代碼]-[素材名稱]-v[版本號].webp`
   (e.g. `home-a-tarot-world-v3.webp`)；代號登錄於 `docs/image-prompts.md`。
   唯一例外：社群分享圖（OG）用 JPG（DEC-091）。
@@ -153,11 +156,17 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - 業主實拍原圖放 `design-assets/raw-photos/{team,courses,workshops,events}/`
   （git-ignored except `.gitkeep`）。
 - No image ships without a human having eyeballed it.
+- **CMS 上傳圖片規則（`public/admin/config.yml`，Sveltia 0.271.2）**：
+  - 瀏覽器端轉檔與上限：單檔上限 **2 MB**（`max_file_size: 2000000`）、最大寬度 **1920**、**WebP Q85**。
+  - 封面欄位 `accept` 僅允許 JPG／JPEG、PNG、WebP、HEIC（後台直接擋 GIF／SVG）。
+  - 內文欄位不支援 `accept`，改以建置檢查擋下內文 `.gif`／`.svg`；後台獨立素材庫無檔案類型過濾，教學規定不得從素材庫上傳 GIF／SVG（圖片一律從文章欄位插入）。
+  - 檔名由 `slugify_filename: true` 產生，實測保留中文與 `_`（列為命名規則例外，不要求編輯者改英文檔名）。
 
 ## Execution rules
 
 - **No fabrication.** 事實類內容——價格、日期時段、人名、名額、課程或服務流程等
   對訪客的承諾——只能來自 `docs/content-inventory.md` 或業主；缺少時用佔位，繼續推進。
+  **CMS 維護內容除外**（`../starwoven-content` 由編輯者負責，開發者不代為草擬）。
   描述性文案（課程簡介、學習重點、適合對象等）業主未提供時，開發者可依既有資料
   （海報、業主訊息）草擬，但不得夾帶上述事實類承諾——「學習重點」若寫出具體會教
   的內容即屬課綱承諾，須有海報或業主訊息佐證，否則改寫成不承諾課綱的描述；草擬內容須在
@@ -189,27 +198,31 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - **其他一律用 `-`**：檔名、資料夾、網址、repo，**包含素材圖片**。
 - 文件與素材圖片已於 2026-11-23 全數改為 `-`；新增檔案一律用 `-`。
   `scripts/process_asset.py`、`process_photo.py` 的輸出檔名含 `_` 時會直接報錯。
+- **例外（2026-12-01 定案）**：透過 Sveltia CMS 上傳至內容 repo 的圖片檔名，由瀏覽器端 `slugify_filename` 產生且會保留中文與 `_`（僅大寫轉小寫、空格轉 `-`），列為命名規則例外；網站 repo 內新增檔案與 `public/assets/` 仍嚴格用 `-`。
+- **部落格 slug**：採手動輸入小寫英數與單一連字號（`^[a-z0-9]+(?:-[a-z0-9]+)*$`），於 `public/admin/config.yml` 強制驗證。
 
 ## Deployment (Hetzner NBG1, Ubuntu arm64, nginx)
 
-- **分工：開發機改程式，VPS 只 pull 與 build／部署。** 所有修改在開發機完成並 push；
+- **分工：開發機改程式，VPS 只 pull、安裝固定副本、build 與部署。** 所有修改在開發機完成並 push；
   VPS 上的 AI 不得自行修改 repo 內容或 commit。部署相關腳本以本 repo 為正本，
   不放在 VPS 的工具資料夾。跨 repo 一律用相對路徑（如 `../starwoven-content`）。
+- **本機再測後台須知**：`public/admin/config.yml` 正式設定不含 `site_domain: localhost`；日後本機再測 `/admin/index.html` 登入時須暫時加回 `site_domain: localhost`，測後移除（勿留於 commit）。
 - Server IP: `<YOUR_VPS_IP>` · domain `starwoven.xyz`（A records for `@`/`www`）。
-- Deploy root `/var/www/starwoven`（內容為 `dist/client/`，nginx 直接提供）；
-  `/api/` 由 nginx 反向代理至 `127.0.0.1:4321` 的 systemd 服務 `starwoven-app`
-  （程式於 `/opt/starwoven-app`，unit 正本 `systemd/starwoven-app.service`，
-  執行期變數 `/etc/starwoven/app.env`）。
+- **VPS 工作區與帳號分工（CMS 第 3 步定案；VPS 搬遷與切換依 `docs/cms-step3-vps-sop.md`，待 VPS 實測）**：
+  - 工作區：`/srv/starwoven-workspace/`（`root:starwoven-build` `0750`），其下並排 `starwoven-website/` 與 `starwoven-content/`（由 `starwoven-build` 擁有；`.env` 僅含 `PUBLIC_*`、mode `0600`）。
+  - 建置帳號 `starwoven-build`（nologin 系統帳號）：負責 `git`、`npm`、build、`.deploy-app/` staging 與持有內容 repo 唯讀 deploy key；讀不到 `/etc/starwoven/app.env`；sudo 僅限無參數 `/usr/local/sbin/starwoven-publish-static`（`/etc/sudoers.d/starwoven-build`）。
+  - 執行期 B 層維持現名（2026-12-02 定案）：靜態站 `/var/www/starwoven`（`www-data`）、AI 後端 `/opt/starwoven-app`（`root:root`、`starwoven` 帳號唯讀可執行）、機密 `/etc/starwoven/app.env`（`root` `700`/`600`）、服務 `starwoven-app`（`systemd/starwoven-app.service`，監聽 `127.0.0.1:4321`，帳號 `starwoven`）。
+- **兩種部署（共用鎖 `/var/lib/starwoven-deploy/deploy.lock`、共用狀態檔 `/var/lib/starwoven-content-deploy/state` 與寫入鎖 `.state.lock`）**：
+  - **程式部署（人工）**：root 不得直接執行 repo 腳本或 root `npm`。每次先由 `starwoven-build` 拉取 `starwoven-website` `main`，再由 `root` 重裝三支固定副本（`scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`、`scripts/publish-static.sh` → `/usr/local/sbin/starwoven-publish-static`、`scripts/publish-app.sh` → `/usr/local/sbin/starwoven-publish-app`）並比對 hash，最後執行 `/usr/local/sbin/starwoven-program-deploy`（阻塞取鎖 → `systemd-run` 降權跑 `scripts/program-build.sh` → `scripts/check-public-env.mjs` → 兩支固定上架器 → 重啟 `starwoven-app` 與 AI 冒煙）。
+  - **內容自動部署（timer）**：`systemd/starwoven-content-deploy.{service,timer}` 每 5 分鐘輪詢 `starwoven-content`（`scripts/content-deploy.sh`），不拉 website、不跑 `npm ci`、不重啟 AI，建置前預寫 `attempted_sha`＋`result=failed`（成功才改 `success`），鎖忙記 `result=locked`，同 SHA 失敗不自動重試。
+  - 兩種建置均套用 `NODE_OPTIONS=--max-old-space-size=2048`、`MemoryMax=3G`、`MemorySwapMax=0`（首次峰值待 VPS 實測）。
 - **`nginx/starwoven.conf` in this repo is the canonical vhost** — includes the
   `/reiki` / `/akashic` 301s, static caching, gzip, security headers。Add as a
   new vhost only; never edit existing server blocks。
-- HTTPS via `certbot --nginx` with auto-renew。
-- 部署現況（2026-10-20 確認）：網站已上線（HTTPS、直連未經 CDN）；VPS 即建置機，
-  repo 位於 `/root/.openclaw/workspace/starwoven-workspace/starwoven-website/`，於該處 build 後 rsync 至
-  `/var/www/starwoven`。
+- HTTPS via `certbot --nginx` / webroot（`/var/www/starwoven`）with auto-renew。
 - ⚠️ 線上抽卡功能（DEC-073）合併後，`dist/` 改為 `client/`＋`server/` 結構，
   **舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得再使用**，一律改用
-  `scripts/deploy.sh`（規格見 `docs/tarot-plan.md` 第八節）。
+  固定安裝副本 `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`，完整步驟見 `docs/cms-step3-vps-sop.md`）。
 
 ## Environment variables (see `.env.example`)
 

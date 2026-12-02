@@ -1,0 +1,4 @@
+# Linux 部署相關文字檔固定 LF，避免 Windows CRLF 導致執行或解析失敗
+*.sh text eol=lf
+systemd/* text eol=lf
+deploy/* text eol=lf

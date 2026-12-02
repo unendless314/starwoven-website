@@ -1,6 +1,9 @@
 # build output
 dist/
 
+# program deploy staging (build-user runtime npm staging)
+.deploy-app/
+
 # generated types
 .astro/
 

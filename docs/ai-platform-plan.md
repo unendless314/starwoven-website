@@ -362,23 +362,23 @@ interface ChatProvider {
 
 > 第 0、1 小節沿用原 `tarot-plan.md` v0.8 第八節（2026-10-20 VPS 現況調查，雲端維運 agent 核對同意）；第 2、3 小節依多功能改寫。
 
-### 0. VPS 現況（2026-10-20）
+### 0. VPS 現況（2026-10-20 基準，2026-12-02 隨 CMS 第 3 步更新）
 
 | 項目 | 現況 |
 | :--- | :--- |
-| 建置方式 | **VPS 即建置機**：repo 位於 `/root/.openclaw/workspace/starwoven-workspace/starwoven-website/`，於該處 `git pull` → `bash scripts/deploy.sh` |
+| 建置方式 | **VPS 即建置機**：**切換前現況**（`docs/cms-step3-vps-sop.md` 段 A～C 搬遷與 S5 合併上線前）仍位於 `/root` 下舊工作區並沿用舊 `main` 部署；**CMS 第 3 步切換後**工作區改為 `/srv/starwoven-workspace/starwoven-website/`（並排 `starwoven-content/`；待 VPS 依 SOP 搬遷實測，驗收通過後於段 G 移除舊路徑），以非 root 建置帳號 `starwoven-build` 拉取與建置，再由 `root` 安裝並執行固定 orchestrator `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`） |
 | Node.js | v24.22.1（2026-11-04 DEC-081 部署時確認；Astro 7 需 ≥ 22.23.4），`/usr/local/bin/node`（官方 tarball 系統級安裝），aarch64 |
 | nginx | 1.24.0；同主機另有 3 個站台；`nginx.conf` 已有 `zone=api`（exopolitics）→ AI 功能 zone 一律命名 `<feature>_api` |
 | 網路 | 直連、未經 CDN → `$remote_addr` 即訪客真實 IP |
 | 443 預設站 | 無 `default_server`，依載入順序預設站為 noeticseeker.com；瀏覽器皆送 SNI，無影響 |
-| 帳號／埠 | 服務帳號 `starwoven`（非 `www-data`）；Node 服務只監聽 `127.0.0.1:4321` |
+| 帳號／埠 | AI 執行帳號 `starwoven`（非 `www-data`，維持不變）；Node 服務只監聽 `127.0.0.1:4321`；另有獨立建置帳號 `starwoven-build`（nologin，讀不到 `/etc/starwoven/app.env`） |
 | 憑證 | certbot webroot（`/var/www/starwoven`），已有 nginx reload deploy hook；現行憑證效期至 2026-12-23 |
 
 ### 1. 伺服器端一次性設定（已於塔羅上線時完成，新增功能不需重做）
 
 - ACME 驗證目錄 `/var/www/starwoven/.well-known/acme-challenge/`（`www-data`）。
 - 系統帳號 `starwoven`（`useradd --system --no-create-home --shell /usr/sbin/nologin starwoven`）。
-- `/var/www/starwoven/` ← `dist/client/`（擁有者 `www-data`）；`/opt/starwoven-app/` ← `dist/`＋`package.json`＋`package-lock.json`＋`node_modules/`（`npm ci --omit=dev`；擁有者 root、服務帳號唯讀）。
+- `/var/www/starwoven/` ← `dist/client/`（擁有者 `www-data`）；`/opt/starwoven-app/` ← 由 `starwoven-build` 於 `.deploy-app/` staging 執行 `npm ci --omit=dev` 備妥 `dist/`、`package.json`、`package-lock.json`、`node_modules/` 後，再由 root-only `/usr/local/sbin/starwoven-publish-app` 同步並設 `root:root`、`u=rwX,go=rX`（AI 服務帳號唯讀可執行；不再以 root 跑 `npm`）。
 - `/etc/starwoven/app.env`（目錄 `700`、檔案 `600`，root；systemd 以 root 讀取後注入，**程式碼不得自行讀取此檔**）。
 - systemd unit 正本 `systemd/starwoven-app.service`：`User=starwoven`、`EnvironmentFile=/etc/starwoven/app.env`、`ExecStart=/usr/local/bin/node /opt/starwoven-app/dist/server/entry.mjs`、`Restart=on-failure`、`NoNewPrivileges`／`ProtectSystem=strict`／`ProtectHome`／`PrivateTmp`。修改 `app.env` 後 `systemctl restart starwoven-app`；修改 unit 後先 `daemon-reload`。
 - `EnvironmentFile` 格式：每行 `KEY=value`，不支援 `export` 與變數展開。
@@ -421,17 +421,17 @@ location /api/tarot/ {
 - ⚠️ 沿用陷阱提醒：location 內出現任何 `add_header`，server 層安全標頭不再繼承——AI location 與 named location 不新增 `add_header`；不得開啟 `proxy_intercept_errors`。
 - 不修改 `nginx.conf` 全域設定與其他站台（DEC-073 授權範圍僅限 starwoven vhost）。
 
-### 3. 部署流程：`scripts/deploy.sh`
+### 3. 部署流程：程式部署固定 orchestrator（正本 `scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`）
 
-流程沿用 v0.8（🔴 舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得使用），改寫項目：
+流程隨 CMS 第 3 步改為非 root 建置＋root 固定上架副本（🔴 舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得使用，且 root 不得直接執行 repo 腳本或 root `npm`；VPS 實際上線切換待依 `docs/cms-step3-vps-sop.md` 實測）：
 
-1. `npm ci` → `npm run build`
-2. 結構檢查：`dist/client/index.html` 與 `dist/server/entry.mjs` 皆存在
-3. `rsync -a --delete --delete-after --delay-updates --exclude=.well-known dist/client/ /var/www/starwoven/` → `chown -R www-data:www-data`
-4. 同步 `dist/`、`package.json`、`package-lock.json` 至 `/opt/starwoven-app/` → `npm ci --omit=dev`
-5. `systemctl restart starwoven-app`
-6. **冒煙請求（改為逐一端點）**：腳本頂端以陣列列出所有 AI 端點（`SMOKE_PATHS=(/api/tarot/reading)`；新增功能時加入），對每個端點送出 `{}`（帶正式 Origin），預期 400 `INVALID_REQUEST`——強制載入共用與該功能設定；不呼叫 AI、不消耗額度。
-7. 檢查 `journalctl -u starwoven-app`（自重啟時間起）：出現 **`AI_API_KEY missing`** → 中止並提示；出現 `[ERROR]`、`EnvInvalidVariables` → 中止並印出 log。
+1. **前置更新與重裝固定副本**（見 `docs/cms-step3-vps-sop.md` 附錄）：`starwoven-build` 對 `/srv/starwoven-workspace/starwoven-website` 執行 `git pull --ff-only origin main`，再由 `root` 以 `install -o root -g root -m 0755` 重裝三支固定副本（`scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`、`scripts/publish-static.sh` → `/usr/local/sbin/starwoven-publish-static`、`scripts/publish-app.sh` → `/usr/local/sbin/starwoven-publish-app`）並比對 `sha256sum`。
+2. **取得共用部署鎖**：`root` 無參數執行 `/usr/local/sbin/starwoven-program-deploy`，阻塞取得與內容自動部署共用的 `/var/lib/starwoven-deploy/deploy.lock`（全程持有至重啟、冒煙與狀態寫入結束）。
+3. **非 root 降權建置與 staging**：透過 `systemd-run` 以 `starwoven-build`（`NODE_OPTIONS=--max-old-space-size=2048`、`MemoryMax=3G`、`MemorySwapMax=0`）執行 `scripts/program-build.sh`：拉取 website／content `main`、`npm ci`、內容防呆檢查、`npm run build`、產物結構檢查（`dist/client/{index.html,404.html}`、`dist/server/entry.mjs`、無 symlink），並於 `.deploy-app/` staging 執行 `npm ci --omit=dev`。
+4. **PUBLIC 產物驗收（任何 rsync 前）**：以 `starwoven-build` 執行 `scripts/check-public-env.mjs`，零洩漏驗證三個 `PUBLIC_*_API_URL` 已編入 `dist/client/`；任一失敗即中止且不碰線上。
+5. **固定靜態上架**：`root` 呼叫 `/usr/local/sbin/starwoven-publish-static`（複製 `dist/` 至 `/var/lib/starwoven-deploy/.publish-static.XXXXXX` 0700 快照、重檢內容與產物、`rsync -a --delete --delete-after --delay-updates --exclude=.well-known` → `chown -R www-data:www-data`、`chmod -R u=rwX,go=rX`）。
+6. **固定後端上架**：`root` 呼叫 `/usr/local/sbin/starwoven-publish-app`（複製 `.deploy-app/` 至 `/var/lib/starwoven-deploy/.publish-app.XXXXXX` 0700 快照、事前掃描拒絕絕對與逃逸 symlink、`rsync -a --delete --safe-links` → `chown -R root:root`、`chmod -R u=rwX,go=rX`；`starwoven-build` 無權觸發）。
+7. **重啟、冒煙與共用狀態更新**：`systemctl restart starwoven-app`，逐一對 `SMOKE_PATHS`（`/api/tarot/reading`、`/api/astro-cards/reading`；新增功能時加入）送出 `{}`（帶正式 Origin），預期 400 `INVALID_REQUEST`；檢查自重啟起的 `journalctl -u starwoven-app`（出現 `AI_API_KEY missing`、`[ERROR]`、`EnvInvalidVariables` 即中止）；最後透過 `.state.lock` 更新共用狀態檔 `/var/lib/starwoven-content-deploy/state`。
 8. nginx 設定有變時（手動）：備份現行 vhost → 複製 `nginx/starwoven.conf` → `nginx -t` 通過後 `systemctl reload nginx`。
 
 > 冒煙請求之端點清單與 nginx location 清單須一致；新增功能檢查清單（第十節）列為必做項。
@@ -441,11 +441,14 @@ location /api/tarot/ {
 - **停用單一功能**：`<PREFIX>_ENABLED=false` → 重啟服務（該功能顯示「暫停中」，其他功能不受影響）。
 - **停用全部 AI 功能**：清空 `AI_API_KEY` → 重啟；或 `systemctl stop starwoven-app`（各 AI 端點回 502 `SERVICE_DOWN`，其餘頁面正常）。
 - **nginx 替換出問題**：還原備份之舊 vhost → `nginx -t` → reload。
-- **程式版本回退**：`git revert` → `scripts/deploy.sh`；第一階段之環境變數相容做法見第九節第 4 小節。
+- **首次部署改造切換回滾**（見 `docs/cms-step3-vps-sop.md` 段 E）：切換前由 root 建立一次性 `0700` 備份（完整 `/var/www/starwoven` 含 `.well-known` 與 `/opt/starwoven-app`）。**任何 rsync 開始前失敗不做還原**（現站未動）；僅在 static／app 同步已開始或重啟／冒煙顯示線上異常時，由 root 整套還原 static（排除 `.well-known`）與 app、重啟並重跑冒煙，且 `starwoven-content-deploy.timer` 維持停用（日後須重新執行完整程式部署才能重新啟用 timer）。
+- **日常程式版本回退**：`git revert` 推上 `main` 後，依第 3 小節標準程式部署流程重跑 `/usr/local/sbin/starwoven-program-deploy`；第一階段之環境變數相容做法見第九節第 4 小節。
 
 ---
 
 ## 九、 第一階段遷移計畫（DEC-079：抽出共用核心，塔羅行為不變）
+
+> **⚠️ 已完成之歷史遷移紀錄（2026-10-27）**：本節僅留存當時 DEC-079 第一階段遷移脈絡供查考，**不可再直接執行本節中的舊部署指令**。CMS 第 3 步切換後禁止以 root 直接執行 repo 內 `scripts/deploy.sh`，日常程式部署一律改依第八節第 3 小節與 `docs/cms-step3-vps-sop.md`（由 `starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`）。
 
 ### 1. 範圍
 
@@ -499,15 +502,15 @@ location /api/tarot/ {
 利用「schema 以外之變數不被讀取」之性質，新舊名稱可並存：
 
 1. **部署前**：於 VPS `app.env` **新增** `AI_API_KEY` 等 `AI_*` 變數（值同舊 `TAROT_AI_*`），**保留**舊變數。舊程式不讀新變數，線上無影響。
-2. 部署第一階段（`git pull` → `deploy.sh` → 替換 nginx vhost）。新程式只讀 `AI_*`。
+2. 部署第一階段（歷史指令：`git pull` → `deploy.sh` → 替換 nginx vhost；**不可再執行，現行部署見第八節第 3 小節**）。新程式只讀 `AI_*`。
 3. 驗收通過、穩定運行後，於第二階段部署時刪除 `app.env` 中之舊 `TAROT_AI_*`。
 - 回滾：第一階段期間舊變數仍在，`git revert` 後直接重新部署即可，不需編輯 `app.env`。
 - ⚠️ 新舊並存解決的是**設定相容**：部署與回滾都不需要和程式同步編輯 `app.env`。它**不是 API 零停機**：`deploy.sh` 執行 `systemctl restart` 的數秒內，AI 端點回 nginx JSON 502 `SERVICE_DOWN`、前端顯示通用錯誤，靜態頁面不受影響。這與 v0.9 起每次部署相同；引流小遊戲可接受，不另做 graceful／rolling restart。
 - 本機 `.env` 同步改名（開發者自行處理）。
 
-### 5. 部署順序
+### 5. 部署順序（歷史紀錄，不可再直接執行；現行部署見第八節第 3 小節）
 
-⓪ 備份現行 vhost（`sites-available/starwoven.bak-YYYYMMDD`）→ ① `app.env` 新增 `AI_*`（第 4 小節）→ ② `git pull`＋`scripts/deploy.sh` → ③ 替換 nginx vhost → `nginx -t` → reload → ④ 線上驗收（第 3 小節第 7 項）。
+⓪ 備份現行 vhost（`sites-available/starwoven.bak-YYYYMMDD`）→ ① `app.env` 新增 `AI_*`（第 4 小節）→ ② `git pull`＋`scripts/deploy.sh`（歷史指令） → ③ 替換 nginx vhost → `nginx -t` → reload → ④ 線上驗收（第 3 小節第 7 項）。
 - ② 與 ③ 之間 nginx 仍為舊 `location /api/`，可正常轉送 `/api/tarot/reading`；除 ② 服務重啟之數秒（第 4 小節）外無其他中斷。
 
 ---

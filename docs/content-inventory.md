@@ -3,6 +3,8 @@
 > 建立日期：2026-09-21  
 > 來源依據：原站 Canva 網站原始資料與發布快取完全解析  
 > 規範遵循：依照 `AGENTS.md` 與 `development-roadmap.md`，此文件為全站各頁面文案的唯一真實來源（Single Source of Truth），所有頁面切版時嚴格依此為準，不得憑空編造。
+>
+> **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（目前為 `../starwoven-content/blog` 星靈專欄文章與圖片）正本在內容 repo，由編輯者維護，不列入本文件之文案 SSOT 範圍。
 
 ---
 
