@@ -33,13 +33,11 @@ readonly WEBSITE_DIR=/srv/starwoven-workspace/starwoven-website
 readonly CONTENT_DIR=/srv/starwoven-workspace/starwoven-content
 readonly BLOG_DIR=/srv/starwoven-workspace/starwoven-content/blog
 readonly DIST_DIR=/srv/starwoven-workspace/starwoven-website/dist
-readonly CLIENT_DIR=/srv/starwoven-workspace/starwoven-website/dist/client
-readonly SERVER_DIR=/srv/starwoven-workspace/starwoven-website/dist/server
 readonly WEB_ROOT=/var/www/starwoven
 
 id www-data >/dev/null 2>&1 || die "www-data user does not exist"
 
-for dir in "$WORKSPACE_DIR" "$WEBSITE_DIR" "$CONTENT_DIR" "$BLOG_DIR" "$DIST_DIR" "$CLIENT_DIR" "$SERVER_DIR" "$WEB_ROOT"; do
+for dir in "$WORKSPACE_DIR" "$WEBSITE_DIR" "$CONTENT_DIR" "$BLOG_DIR" "$DIST_DIR" "$WEB_ROOT"; do
   if [ -L "$dir" ] || [ ! -d "$dir" ]; then
     die "required directory missing or is a symlink: $dir"
   fi
@@ -56,20 +54,37 @@ if [ "${article_count:-0}" -le 0 ]; then
   die "content repo has 0 blog/**/*.md articles (root README.md is excluded)"
 fi
 
-for req_file in "$CLIENT_DIR/index.html" "$CLIENT_DIR/404.html" "$SERVER_DIR/entry.mjs"; do
-  if [ -L "$req_file" ] || [ ! -f "$req_file" ]; then
-    die "required build file missing or is a symlink: $req_file"
+# 複製 dist/ 至 root-owned (0700) 不可由 build 修改的暫存快照後再做檢查與上架，避免 TOCTOU
+STAGE_DIR="$(mktemp -d /tmp/starwoven-publish-static.XXXXXX)"
+trap 'rm -rf "$STAGE_DIR"' EXIT
+chmod 0700 "$STAGE_DIR"
+
+cp -a "$DIST_DIR" "$STAGE_DIR/dist"
+
+readonly STAGE_DIST="$STAGE_DIR/dist"
+readonly STAGE_CLIENT="$STAGE_DIST/client"
+readonly STAGE_SERVER="$STAGE_DIST/server"
+
+for dir in "$STAGE_DIST" "$STAGE_CLIENT" "$STAGE_SERVER"; do
+  if [ -L "$dir" ] || [ ! -d "$dir" ]; then
+    die "required staged build directory missing or is a symlink: $dir"
   fi
 done
 
-client_symlinks="$(find "$CLIENT_DIR" -type l -print)"
+for req_file in "$STAGE_CLIENT/index.html" "$STAGE_CLIENT/404.html" "$STAGE_SERVER/entry.mjs"; do
+  if [ -L "$req_file" ] || [ ! -f "$req_file" ]; then
+    die "required staged build file missing or is a symlink: $req_file"
+  fi
+done
+
+client_symlinks="$(find "$STAGE_CLIENT" -type l -print)"
 if [ -n "$client_symlinks" ]; then
   printf 'ERROR: symlinks are not allowed in dist/client:\n%s\n' "$client_symlinks" >&2
   exit 1
 fi
 
-rsync -a --delete --delete-after --delay-updates --exclude=.well-known "$CLIENT_DIR/" "$WEB_ROOT/"
+rsync -a --delete --delete-after --delay-updates --exclude=.well-known "$STAGE_CLIENT/" "$WEB_ROOT/"
 chown -R www-data:www-data "$WEB_ROOT"
 chmod -R u=rwX,go=rX "$WEB_ROOT"
 
-printf 'publish-static: synced %s -> %s (article_count=%s)\n' "$CLIENT_DIR" "$WEB_ROOT" "$article_count"
+printf 'publish-static: synced %s -> %s (article_count=%s)\n' "$DIST_DIR/client" "$WEB_ROOT" "$article_count"

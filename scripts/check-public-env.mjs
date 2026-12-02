@@ -97,16 +97,20 @@ function collectClientTextContents(dir) {
   return contents;
 }
 
-function extractHostname(value) {
+function buildExactCandidates(value) {
+  const candidates = new Set([
+    value,
+    value.replaceAll('&', '&amp;'),
+    value.replaceAll('/', '\\/'),
+    JSON.stringify(value).slice(1, -1),
+  ]);
   try {
-    const url = new URL(value);
-    if ((url.protocol === 'https:' || url.protocol === 'http:') && url.hostname) {
-      return url.hostname;
-    }
+    candidates.add(encodeURI(value));
+    candidates.add(encodeURIComponent(value));
   } catch {
-    // Not a valid URL
+    // Ignore encoding edge cases
   }
-  return null;
+  return candidates;
 }
 
 function isValueCompiled(value, clientContents) {
@@ -114,26 +118,12 @@ function isValueCompiled(value, clientContents) {
     return false;
   }
 
-  // 優先比對完整值（含常見 HTML/JSON 轉義形式）
-  const exactCandidates = new Set([
-    value,
-    value.replaceAll('&', '&amp;'),
-    value.replaceAll('/', '\\/'),
-  ]);
+  // 只比對完整值及其安全編碼變體，不以 hostname 寬鬆放行（三個 Apps Script URL 共用 script.google.com）
+  const exactCandidates = buildExactCandidates(value);
 
   for (const text of clientContents) {
     for (const candidate of exactCandidates) {
       if (text.includes(candidate)) {
-        return true;
-      }
-    }
-  }
-
-  // 完整值因編碼無法直接搜尋時，以 hostname 輔助比對
-  const hostname = extractHostname(value);
-  if (hostname) {
-    for (const text of clientContents) {
-      if (text.includes(hostname)) {
         return true;
       }
     }
