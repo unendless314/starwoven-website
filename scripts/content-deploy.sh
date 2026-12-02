@@ -123,10 +123,8 @@ fi
 
 exec 9<>"$DEPLOY_LOCK_FILE"
 if ! flock -n 9; then
-  state_read
-  STATE_LAST_CHECK_AT="$(deploy_now_utc)"
-  STATE_RESULT="locked"
-  state_write
+  # 未取得共用部署鎖時不寫入共用 state，避免以過期快照覆寫持鎖者的最新狀態；改於 journal 記錄 locked 後跳過
+  deploy_log "content-deploy: result=locked (deploy lock busy, skipping)"
   exit 0
 fi
 
