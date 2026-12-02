@@ -214,7 +214,7 @@ VPS 工作區定案於 `/srv/starwoven-workspace/`（由原 `/root` 下舊路徑
 - **不用 GitHub Actions**：設定檔須放在內容 repo，編輯者有寫入權，可改寫設定檔竊取存在 GitHub 的 VPS 登入鑰匙。
 - **不用 webhook（暫不需要）**：VPS 須對外開放接聽網址並正確驗證簽章，多一段要維護、可能寫錯的程式。日後嫌慢可加 webhook 呼叫同一支腳本，其餘不變。
 - 每次先以 `git ls-remote` 比對版本號（數 KB），有新 commit 才拉取與建置；建置次數取決於發文量，與間隔無關。
-- systemd timer：輪詢 timer 設 `AccuracySec=1s`（預設 1 分鐘，會延後觸發）；每日重建 timer 用 `OnCalendar=` 加 `Persistent=true`（關機錯過時開機補跑）。
+- systemd timer：輪詢 timer（`systemd/starwoven-content-deploy.timer`）設 `OnCalendar=*:0/5`、`AccuracySec=1s`（預設 1 分鐘，會延後觸發），**不設 `Persistent=true`**；每日重建 timer（規劃於第二階段才實作，本階段不建立）屆時再另以 `OnCalendar=` 加 `Persistent=true` 處理。
 
 ### 2. 兩套部署腳本
 
@@ -255,7 +255,7 @@ VPS 工作區定案於 `/srv/starwoven-workspace/`（由原 `/root` 下舊路徑
 ### 4. 建置帳號與 VPS 資料夾（2026-12-02 定案實作，待 VPS 實測）
 
 - 建置以非 root 專用系統帳號 `starwoven-build`（`/usr/sbin/nologin`）執行；不沿用 AI 服務帳號 `starwoven`，避免削弱服務隔離。
-- `/root` 為 `drwx------`，一般帳號進不去，因此 VPS 工作區搬至 `/srv/starwoven-workspace/`（`root:starwoven-build` `0750`，build 可進入但不能刪換兩個 repo 目錄）。搬完待驗收後移除舊位置，VPS 只留一份。
+- `/root` 為 `drwx------`，一般帳號進不去，因此 VPS 工作區搬至 `/srv/starwoven-workspace/`（`root:starwoven-build` `0750`，build 可進入但不能刪換兩個 repo 目錄項；`starwoven-content` 須先由 root 預建 `starwoven-build:starwoven-build` `0750` 空目錄再交 build clone）。搬完待驗收後移除舊位置，VPS 只留一份。
 - **`.env` 搬移與驗收**：`starwoven-website/.env` 隨 repo 同檔案系統 `mv` 至 `/srv`，設為 `starwoven-build:starwoven-build` `0600`（`starwoven` 與 `www-data` 不可讀），僅允許包含 `PUBLIC_*` 變數（須含 `PUBLIC_WISHLIST_API_URL`、`PUBLIC_BOOTH_API_URL`、`PUBLIC_GACHA_API_URL`）；程式部署 rsync 前以 `scripts/check-public-env.mjs` 零洩漏比對產物（只輸出 `PASS`/`FAIL`），上線後由人類目視三功能為正式 live 非 demo 狀態。
 - **三帳號權限分工與 root 交接**：
   - `starwoven-build`：拉取 repo、執行 `npm`／build、於 `.deploy-app/` staging 執行 `npm ci --omit=dev`、持有內容 repo 唯讀 deploy key、讀寫狀態檔；讀不到 `/etc/starwoven/app.env`。

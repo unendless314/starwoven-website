@@ -61,7 +61,7 @@
 | `/home/starwoven-build` | `starwoven-build:starwoven-build` | `0700`；`nologin` 系統帳號，供 SSH 與 npm cache 使用 |
 | `/home/starwoven-build/.ssh` | `starwoven-build:starwoven-build` | `0700` |
 | `~/.ssh/id_ed25519_starwoven_content`、`config`、`known_hosts` | `starwoven-build:starwoven-build` | `0600`（公鑰 `.pub` 為 `0644`） |
-| `/srv/starwoven-workspace` | `root:starwoven-build` | `0750`；build 可進入但不能刪換 repo 目錄 |
+| `/srv/starwoven-workspace` | `root:starwoven-build` | `0750`；build 可進入但不能刪換 repo 目錄項（由 root 預建 `starwoven-content` 空目錄後再交 build clone） |
 | `/srv/starwoven-workspace/starwoven-website` 與 `starwoven-content`（含 `.git`） | `starwoven-build:starwoven-build` | 目錄 `0750`、一般檔 `0640`、執行檔 `0750`；`starwoven` 與 `www-data` 不可讀 |
 | `/srv/starwoven-workspace/starwoven-website/.env` | `starwoven-build:starwoven-build` | `0600`；隨 repo `mv`；僅含 `PUBLIC_*`；`starwoven` 與 `www-data` 不可讀 |
 | `.../starwoven-website/dist/`、`.deploy-app/` | `starwoven-build:starwoven-build` | `0750`；`.deploy-app/` 已 git-ignore |
@@ -139,7 +139,6 @@ git --version
 rsync --version | head -n 2
 flock --version
 sudo --version | head -n 2
-command -v time || true
 if [ -x /usr/bin/time ]; then /usr/bin/time --version; else echo "NO_GNU_TIME"; fi
 ```
 
@@ -316,6 +315,8 @@ chown starwoven-build:starwoven-build "$NEW_WEBSITE/.env"
 #### B4. 權限、repo 狀態與秘密隔離驗證（P12、P18）
 
 ```bash
+(
+set -euo pipefail
 NEW_WEBSITE="/srv/starwoven-workspace/starwoven-website"
 
 namei -l "$NEW_WEBSITE/.env"
@@ -328,29 +329,24 @@ runuser -u starwoven-build -- git -C "$NEW_WEBSITE" rev-parse HEAD
 # 驗證帳號群組隔離
 id starwoven
 id starwoven-build
+id www-data
 
-# 驗證秘密隔離：starwoven-build 不可讀 /etc/starwoven/app.env
-if runuser -u starwoven-build -- test -r /etc/starwoven/app.env; then
-  echo "FAIL: starwoven-build can read /etc/starwoven/app.env"
-else
-  echo "PASS: starwoven-build cannot read /etc/starwoven/app.env"
-fi
+# 事前確認目標路徑存在（避免路徑不存在造成假 PASS）
+test -f /etc/starwoven/app.env
+test -f "$NEW_WEBSITE/.env"
+test -d /root
+
+# 驗證秘密隔離：starwoven-build 不可讀 /etc/starwoven/app.env（以子 shell 明確區分「無權限」與 runuser 本身失敗）
+runuser -u starwoven-build -- /bin/sh -c 'if [ -r "$1" ]; then echo "FAIL: starwoven-build can read $1"; exit 1; else echo "PASS: starwoven-build cannot read $1"; fi' _ /etc/starwoven/app.env
 
 # 驗證 website .env 對 starwoven 與 www-data 不可讀
 for u in starwoven www-data; do
-  if runuser -u "$u" -- test -r "$NEW_WEBSITE/.env"; then
-    echo "FAIL: $u can read website .env"
-  else
-    echo "PASS: $u cannot read website .env"
-  fi
+  runuser -u "$u" -- /bin/sh -c 'if [ -r "$1" ]; then echo "FAIL: $2 can read $1"; exit 1; else echo "PASS: $2 cannot read $1"; fi' _ "$NEW_WEBSITE/.env" "$u"
 done
 
 # 唯讀稽核：檢查 starwoven-build 是否能進入 /root（應拒絕）
-if runuser -u starwoven-build -- test -x /root; then
-  echo "FAIL: starwoven-build can traverse /root"
-else
-  echo "PASS: starwoven-build cannot traverse /root"
-fi
+runuser -u starwoven-build -- /bin/sh -c 'if [ -x "$1" ]; then echo "FAIL: starwoven-build can traverse $1"; exit 1; else echo "PASS: starwoven-build cannot traverse $1"; fi' _ /root
+)
 ```
 
 #### B5. 檢查 OpenClaw 是否仍參照舊 workspace（僅列檔名、不輸出內容、不修改全域設定）
@@ -460,13 +456,19 @@ ssh-keygen -lf /home/starwoven-build/.ssh/known_hosts
 > 僅在人類完成 C2 並指示繼續後執行。
 
 ```bash
+(
+set -euo pipefail
+
 # 1. 驗證 build 以 SSH 唯讀存取內容 repo
 runuser -u starwoven-build -- git ls-remote --exit-code git@github.com:starwoven-studio/starwoven-content.git refs/heads/main
 
 # 2. 驗證 build 以公開 HTTPS 存取網站 repo（不使用內容 deploy key）
 runuser -u starwoven-build -- git -C /srv/starwoven-workspace/starwoven-website ls-remote --exit-code origin refs/heads/main
 
-# 3. Clone 內容 repo 至 /srv/starwoven-workspace/starwoven-content
+# 3. 維持 /srv/starwoven-workspace 為 root:starwoven-build 0750（build 不可刪換 repo 目錄項），
+#    由 root 預建空的 starwoven-content 目錄（owner 為 starwoven-build），再交由 build clone 填入
+test ! -e /srv/starwoven-workspace/starwoven-content
+install -d -o starwoven-build -g starwoven-build -m 0750 /srv/starwoven-workspace/starwoven-content
 runuser -u starwoven-build -- git clone --branch main git@github.com:starwoven-studio/starwoven-content.git /srv/starwoven-workspace/starwoven-content
 
 # 4. 設定權限（不 follow symlink）
@@ -476,26 +478,39 @@ find -P /srv/starwoven-workspace/starwoven-content -type f -perm /111 -exec chmo
 
 # 5. 檢查 HEAD、無 symlink、只計算 blog/**/*.md（排除根目錄 README.md）
 runuser -u starwoven-build -- git -C /srv/starwoven-workspace/starwoven-content rev-parse HEAD
-find -P /srv/starwoven-workspace/starwoven-content -path /srv/starwoven-workspace/starwoven-content/.git -prune -o -type l -print
+SYMLINKS="$(find -P /srv/starwoven-workspace/starwoven-content -path /srv/starwoven-workspace/starwoven-content/.git -prune -o -type l -print)"
+if [ -n "$SYMLINKS" ]; then
+  printf 'FAIL: symlinks found in content repo:\n%s\n' "$SYMLINKS" >&2
+  exit 1
+fi
+echo "PASS: no symlinks in content repo"
 ARTICLE_COUNT="$(find /srv/starwoven-workspace/starwoven-content/blog -type f -name '*.md' -print0 | tr -dc '\0' | wc -c | tr -d '[:space:]')"
 echo "BLOG_ARTICLE_COUNT=$ARTICLE_COUNT"
+test "${ARTICLE_COUNT:-0}" -gt 0
 
-# 6. 驗證 AI 與 nginx 帳號不可讀私有內容 repo
+# 6. 驗證 AI 與 nginx 帳號不可讀私有內容 repo（先確認目標存在，避免假 PASS）
+test -d /srv/starwoven-workspace/starwoven-content/blog
 for u in starwoven www-data; do
-  if runuser -u "$u" -- test -r /srv/starwoven-workspace/starwoven-content/blog; then
-    echo "FAIL: $u can read content repo"
-  else
-    echo "PASS: $u cannot read content repo"
-  fi
+  runuser -u "$u" -- /bin/sh -c 'if [ -r "$1" ]; then echo "FAIL: $2 can read $1"; exit 1; else echo "PASS: $2 cannot read $1"; fi' _ /srv/starwoven-workspace/starwoven-content/blog "$u"
 done
 
 # 7. 非破壞性 push dry-run（對不存在的測試 ref 送出 dry-run，避免剛 clone 時 origin main 成為 no-op；
-#    無論 server 在 git-receive-pack 連線階段或 ref 協商階段拒絕皆回非零；以條件式接住，不建測試 commit）
-if runuser -u starwoven-build -- git -C /srv/starwoven-workspace/starwoven-content push --dry-run origin HEAD:refs/heads/starwoven-deploy-key-write-test 2>&1; then
-  echo "FAIL: deploy key unexpectedly allowed push"
+#    僅當回傳非零且輸出含明確唯讀／權限拒絕字樣才判定 PASS，避免把網路或本地錯誤當成 PASS；
+#    GitHub C2 畫面 read-only 仍為主要權限依據，不建測試 commit）
+PUSH_OUT=""
+PUSH_RC=0
+PUSH_OUT="$(runuser -u starwoven-build -- git -C /srv/starwoven-workspace/starwoven-content push --dry-run origin HEAD:refs/heads/starwoven-deploy-key-write-test 2>&1)" || PUSH_RC=$?
+printf '%s\n' "$PUSH_OUT"
+if [ "$PUSH_RC" -eq 0 ]; then
+  echo "FAIL: deploy key unexpectedly allowed push" >&2
+  exit 1
+elif printf '%s\n' "$PUSH_OUT" | grep -qiE 'read[- ]only|permission.*denied|write access|denied to'; then
+  echo "PASS: deploy key rejected push with auth error (read-only confirmed)"
 else
-  echo "PASS: deploy key rejected push (read-only confirmed)"
+  echo "INCONCLUSIVE: push failed with non-auth error (exit=$PUSH_RC); inspect output and verify GitHub C2 read-only screen" >&2
+  exit 1
 fi
+)
 ```
 
 ### 預期結果
@@ -586,24 +601,31 @@ install -o root -g root -m 0644 "$WEBSITE_DIR/systemd/starwoven-content-deploy.t
 systemctl daemon-reload
 ```
 
-#### D5. （條件式，D03／P14）journald drop-in
+#### D5. （條件式，預設跳過，D03／P14）journald drop-in
 
-> ⚠️ **僅在人類明確裁示「安裝」且 repo 內 `deploy/journald-starwoven.conf` 已填入非註解數值時執行**；若人類裁示維持現狀，**完全跳過 D5**。
+> ⚠️ **預設跳過本步！** 僅在人類於段 A 後明確裁示「安裝」且開發端已將核准數值填入 repo `deploy/journald-starwoven.conf`（含未註解 `[Journal]`）時，才複製執行以下區塊；若未填入核准數值，區塊內 `set -euo pipefail` 與 `grep` 閘門會立即中止，**不會安裝檔案亦不會重啟 `systemd-journald`**。
 
 ```bash
+(
+set -euo pipefail
 WEBSITE_DIR="/srv/starwoven-workspace/starwoven-website"
-# 確認正本確實含未註解的 [Journal] 才安裝
-grep -q '^\[Journal\]' "$WEBSITE_DIR/deploy/journald-starwoven.conf"
+if ! grep -q '^\[Journal\]' "$WEBSITE_DIR/deploy/journald-starwoven.conf"; then
+  echo "ABORT: deploy/journald-starwoven.conf 仍為未核准註解範本，禁止安裝與重啟 systemd-journald" >&2
+  exit 1
+fi
 install -d -o root -g root -m 0755 /etc/systemd/journald.conf.d
 install -o root -g root -m 0644 "$WEBSITE_DIR/deploy/journald-starwoven.conf" /etc/systemd/journald.conf.d/starwoven.conf
 systemctl restart systemd-journald
 systemctl --failed --no-pager
 systemd-analyze cat-config systemd/journald.conf | tail -n 20
+)
 ```
 
 #### D6. 驗證 unit、排程、cgroup 資源上限、PATH 與 sudo 負向邊界（P05、P06、P08、P11、P16）
 
 ```bash
+(
+set -euo pipefail
 systemd-analyze verify /etc/systemd/system/starwoven-content-deploy.service /etc/systemd/system/starwoven-content-deploy.timer
 systemd-analyze calendar '*:0/5'
 
@@ -614,7 +636,7 @@ systemctl show starwoven-content-deploy.service \
 echo "timer_enabled=$(systemctl is-enabled starwoven-content-deploy.timer 2>&1 || true)"
 echo "timer_active=$(systemctl is-active starwoven-content-deploy.timer 2>&1 || true)"
 
-# 驗證 transient unit（與 deploy.sh 相同參數）支援 MemoryMax=3G / MemorySwapMax=0 與 Node heap 2048
+# 驗證 transient unit（與 deploy.sh 相同資源限制與執行身分參數：MemoryMax=3G / MemorySwapMax=0 / NODE_OPTIONS / PATH）
 systemd-run --wait --pipe --collect \
   --uid=starwoven-build --gid=starwoven-build \
   --working-directory=/srv/starwoven-workspace/starwoven-website \
@@ -635,11 +657,13 @@ for cmd in \
   "/usr/bin/systemctl status starwoven-app"; do
   # shellcheck disable=SC2086
   if runuser -u starwoven-build -- sudo -n $cmd >/dev/null 2>&1; then
-    echo "FAIL: sudo unexpectedly allowed: $cmd"
+    echo "FAIL: sudo unexpectedly allowed: $cmd" >&2
+    exit 1
   else
     echo "PASS: sudo denied: $cmd"
   fi
 done
+)
 ```
 
 ### 預期結果
@@ -701,6 +725,8 @@ du -sh /var/www/starwoven /opt/starwoven-app /srv/starwoven-workspace/starwoven-
 #### E2. 建立一次性 root-only 切換前手動備份與還原 dry-run（P15）
 
 ```bash
+(
+set -euo pipefail
 BACKUP_DIR="/var/lib/starwoven-deploy/pre-step3-backup-$(date -u +%Y%m%dT%H%M%SZ)"
 install -d -o root -g root -m 0700 "$BACKUP_DIR"
 
@@ -714,10 +740,9 @@ fi
 cp -a /var/www/starwoven "$BACKUP_DIR/www-starwoven"
 cp -a /opt/starwoven-app "$BACKUP_DIR/opt-starwoven-app"
 
-echo "BACKUP_DIR=$BACKUP_DIR"
-echo "WELL_KNOWN_PRE=$(cat "$BACKUP_DIR/well-known.pre-state")"
-stat -c '%U:%G %a %n' "$BACKUP_DIR" "$BACKUP_DIR/www-starwoven" "$BACKUP_DIR/opt-starwoven-app"
-du -sh "$BACKUP_DIR/www-starwoven" "$BACKUP_DIR/opt-starwoven-app"
+# 驗證備份完整性（任一檢查失敗即中止，絕不建立 BACKUP_COMPLETE 標記）
+test -f "$BACKUP_DIR/www-starwoven/index.html"
+test -f "$BACKUP_DIR/opt-starwoven-app/dist/server/entry.mjs"
 if [ "$(cat "$BACKUP_DIR/well-known.pre-state")" = "present" ]; then
   test -d "$BACKUP_DIR/www-starwoven/.well-known"
   ls -la "$BACKUP_DIR/www-starwoven/.well-known"
@@ -725,15 +750,44 @@ else
   echo "NOTE: /var/www/starwoven/.well-known 切換前不存在（certbot webroot 清理空目錄屬常見行為，請人類核對段 A8 基準）"
 fi
 
-# 還原指令 dry-run（不修改線上）
-rsync -a --dry-run --delete --exclude=.well-known "$BACKUP_DIR/www-starwoven/" /var/www/starwoven/ | head -n 20
-rsync -a --dry-run --delete --safe-links "$BACKUP_DIR/opt-starwoven-app/" /opt/starwoven-app/ | head -n 20
+# 還原指令 dry-run（先存暫存檔再取前 20 行，避免管線接 head 觸發 SIGPIPE 非零退出）
+DRY_TMP="$(mktemp)"
+trap 'rm -f "$DRY_TMP"' EXIT
+echo "=== DRY-RUN RESTORE STATIC (first 20 lines) ==="
+rsync -a --dry-run --delete --exclude=.well-known "$BACKUP_DIR/www-starwoven/" /var/www/starwoven/ > "$DRY_TMP"
+head -n 20 "$DRY_TMP"
+echo "=== DRY-RUN RESTORE APP (first 20 lines) ==="
+rsync -a --dry-run --delete --safe-links "$BACKUP_DIR/opt-starwoven-app/" /opt/starwoven-app/ > "$DRY_TMP"
+head -n 20 "$DRY_TMP"
+
+date -u '+%Y-%m-%dT%H:%M:%SZ' > "$BACKUP_DIR/BACKUP_COMPLETE"
+echo "BACKUP_DIR=$BACKUP_DIR"
+echo "WELL_KNOWN_PRE=$(cat "$BACKUP_DIR/well-known.pre-state")"
+stat -c '%U:%G %a %n' "$BACKUP_DIR" "$BACKUP_DIR/BACKUP_COMPLETE" "$BACKUP_DIR/www-starwoven" "$BACKUP_DIR/opt-starwoven-app"
+du -sh "$BACKUP_DIR/www-starwoven" "$BACKUP_DIR/opt-starwoven-app"
+echo "PASS: pre-step3 backup verified and marked BACKUP_COMPLETE"
+)
 ```
+
+> **⛔ 暫停點（段 E 中段）**：VPS agent 貼出 E1～E2 原始輸出並**立即停止**，等待人類／開發端核對可用空間足夠、備份完整（`PASS: pre-step3 backup verified and marked BACKUP_COMPLETE`）且記下 `BACKUP_DIR` 後，才可繼續執行 E3～E4。
+
+---
 
 #### E3. 執行首次完整程式部署（P07、P09、P13、P18）
 
+> 僅在人類／開發端核對 E1～E2 輸出並指示繼續後執行；若尚未完成有效備份（缺 `BACKUP_COMPLETE` 標記），區塊會直接中止而不碰線上。
+
 ```bash
+(
+set -euo pipefail
 WEBSITE_DIR="/srv/starwoven-workspace/starwoven-website"
+BACKUP_DIR="$(ls -1dt /var/lib/starwoven-deploy/pre-step3-backup-* 2>/dev/null | head -n 1 || true)"
+if [ -z "$BACKUP_DIR" ] || [ ! -f "$BACKUP_DIR/BACKUP_COMPLETE" ]; then
+  echo "ABORT: 找不到有效的切換前備份（缺 BACKUP_COMPLETE），禁止執行程式部署" >&2
+  exit 1
+fi
+echo "VERIFIED_BACKUP_DIR=$BACKUP_DIR"
+
 # 再次確認安裝副本 hash 與 repo 正本一致
 sha256sum \
   "$WEBSITE_DIR/scripts/deploy.sh" /usr/local/sbin/starwoven-program-deploy \
@@ -741,11 +795,14 @@ sha256sum \
   "$WEBSITE_DIR/scripts/publish-app.sh" /usr/local/sbin/starwoven-publish-app
 
 /usr/local/sbin/starwoven-program-deploy
+)
 ```
 
 #### E4. 部署後全面驗證（P07、P13、P17、P18）
 
 ```bash
+(
+set -euo pipefail
 # 1. 記憶體、swap、OOM 與服務狀態
 free -h
 swapon --show
@@ -755,21 +812,24 @@ systemctl is-active nginx starwoven-app
 systemctl list-units --type=service --state=running --no-pager | grep -E 'starwoven|astroplate|exopolitics|openai|nginx' || true
 nginx -t
 
-# 2. 權限與跨帳號可讀性驗證（含 .well-known 基準對照）
-runuser -u www-data -- test -r /var/www/starwoven/index.html && echo "PASS: www-data reads index.html"
-runuser -u www-data -- test -r /var/www/starwoven/404.html && echo "PASS: www-data reads 404.html"
-runuser -u starwoven -- test -r /opt/starwoven-app/dist/server/entry.mjs && echo "PASS: starwoven reads entry.mjs"
+# 2. 權限與跨帳號可讀性驗證（含 .well-known 基準對照；任一失敗明確印出 FAIL 並退出）
+for item in \
+  "www-data:/var/www/starwoven/index.html" \
+  "www-data:/var/www/starwoven/404.html" \
+  "starwoven:/opt/starwoven-app/dist/server/entry.mjs"; do
+  u="${item%%:*}"
+  p="${item#*:}"
+  runuser -u "$u" -- /bin/sh -c 'if [ -r "$1" ]; then echo "PASS: $2 reads $1"; else echo "FAIL: $2 cannot read $1" >&2; exit 1; fi' _ "$p" "$u"
+done
 stat -c '%U:%G %a %n' /var/www/starwoven /opt/starwoven-app /opt/starwoven-app/dist/server/entry.mjs
 
-BACKUP_DIR="${BACKUP_DIR:-$(ls -1dt /var/lib/starwoven-deploy/pre-step3-backup-* 2>/dev/null | head -n 1)}"
-test -f "$BACKUP_DIR/well-known.pre-state"
+BACKUP_DIR="$(ls -1dt /var/lib/starwoven-deploy/pre-step3-backup-* 2>/dev/null | head -n 1 || true)"
+test -n "$BACKUP_DIR" && test -f "$BACKUP_DIR/well-known.pre-state"
 WELL_KNOWN_PRE="$(cat "$BACKUP_DIR/well-known.pre-state")"
 if [ "$WELL_KNOWN_PRE" = "present" ]; then
-  test -d /var/www/starwoven/.well-known
-  runuser -u www-data -- test -r /var/www/starwoven/.well-known
-  runuser -u www-data -- test -x /var/www/starwoven/.well-known
+  test -d /var/www/starwoven/.well-known || { echo "FAIL: .well-known missing after deploy" >&2; exit 1; }
+  runuser -u www-data -- /bin/sh -c 'if [ -r "$1" ] && [ -x "$1" ]; then echo "PASS: .well-known preserved and readable by www-data"; else echo "FAIL: www-data cannot access $1" >&2; exit 1; fi' _ /var/www/starwoven/.well-known
   stat -c '%U:%G %a %n' /var/www/starwoven/.well-known
-  echo "PASS: .well-known preserved and readable by www-data"
 else
   echo "INFO: .well-known was absent before deploy (matches pre-deploy baseline; if unexpected, human may approve certbot renew --dry-run)"
 fi
@@ -791,6 +851,7 @@ runuser -u starwoven-build -- node /srv/starwoven-workspace/starwoven-website/sc
 # 5. 共用狀態檔檢查
 stat -c '%U:%G %a %n' /var/lib/starwoven-content-deploy/state /var/lib/starwoven-content-deploy/.state.lock
 cat /var/lib/starwoven-content-deploy/state
+)
 ```
 
 ### 預期結果
@@ -811,13 +872,30 @@ cat /var/lib/starwoven-content-deploy/state
 
 ### Rollback（嚴格區分 rsync 前後）
 
-- **情況 1：在任何 rsync 開始前失敗**（例如 `program-build.sh` 或 `check-public-env.mjs` 失敗，終端輸出 `未觸碰線上目錄`）
+**先做客觀判別（不單靠終端是否印出「未觸碰線上目錄」字樣）**：若 E3 失敗，先以唯讀指令比對線上目錄與切換前備份是否完全一致：
+
+```bash
+(
+set -euo pipefail
+BACKUP_DIR="<BACKUP_DIR>"
+STATIC_DIFF="$(rsync -ani --delete --exclude=.well-known "$BACKUP_DIR/www-starwoven/" /var/www/starwoven/)"
+APP_DIFF="$(rsync -ani --delete --safe-links "$BACKUP_DIR/opt-starwoven-app/" /opt/starwoven-app/)"
+echo "STATIC_DIFF_LINES=$(printf '%s' "$STATIC_DIFF" | grep -c . || true)"
+echo "APP_DIFF_LINES=$(printf '%s' "$APP_DIFF" | grep -c . || true)"
+)
+```
+
+- **情況 1：在任何 rsync 開始前失敗**（例如缺少鎖／目錄、`program-build.sh`、`check-public-env.mjs`、或 `publish-static` 的事前檢查失敗，且上述 `STATIC_DIFF_LINES=0`、`APP_DIFF_LINES=0`、服務未重啟）
   → **不得執行還原**；現站維持切換前原貌，保留 `$BACKUP_DIR`，停止並回貼輸出交開發端排查。
-- **情況 2：static／app rsync 已開始，或重啟／冒煙顯示線上已改變**
+- **情況 2：static／app rsync 已開始（任一 `*_DIFF_LINES > 0`），或重啟／冒煙顯示線上已改變**
   → 由 `root` 依以下指令**整套還原** static 與 app 至切換前一致版本（將 `<BACKUP_DIR>` 換成 E2 記錄的實際路徑），重啟並重跑冒煙；**timer 必須維持停用**。日後要重新上線新 `main`，必須重新執行完整程式部署並驗收，不可直接啟用內容 timer：
 
 ```bash
+(
+set -euo pipefail
 BACKUP_DIR="<BACKUP_DIR>"
+test -f "$BACKUP_DIR/BACKUP_COMPLETE"
+
 rsync -a --delete --delete-after --delay-updates --exclude=.well-known "$BACKUP_DIR/www-starwoven/" /var/www/starwoven/
 chown -R www-data:www-data /var/www/starwoven
 chmod -R u=rwX,go=rX /var/www/starwoven
@@ -832,6 +910,7 @@ for p in /api/tarot/reading /api/astro-cards/reading; do
     -H 'Origin: https://starwoven.xyz' -H 'Content-Type: application/json' -d '{}'
   printf '\n'
 done
+)
 ```
 
 > 若 `.well-known` 本身受損，才另行從 `"$BACKUP_DIR/www-starwoven/.well-known"` 人工比對取回，絕不用 `--delete` 清掉現有 `.well-known`。
@@ -850,15 +929,22 @@ done
 #### F1. 正向 sudo 無參數驗證（P11）
 
 ```bash
+(
+set -euo pipefail
 runuser -u starwoven-build -- sudo -n /usr/local/sbin/starwoven-publish-static
-runuser -u www-data -- test -r /var/www/starwoven/index.html && echo "PASS: www-data reads index.html after sudo publish"
+runuser -u www-data -- /bin/sh -c 'if [ -r "$1" ]; then echo "PASS: www-data reads $1 after sudo publish"; else echo "FAIL: www-data cannot read $1" >&2; exit 1; fi' _ /var/www/starwoven/index.html
+)
 ```
 
 #### F2. 備份 state、清空測試欄位並執行第一次真實內容 build（S5-T4，P07、P09、P16）
 
-> 註：`content-deploy.sh` 在建置開始前會先預寫 `attempted_sha` 與 `result=failed`（防 OOM 未記失敗導致重試），建置與上架成功後才改寫為 `result=success`；建置進行期間看到 `result=failed` 屬正常行為。
+> 註：
+> - `content-deploy.sh` 在建置開始前會先預寫 `attempted_sha` 與 `result=failed`（防 OOM 未記失敗導致重試），建置與上架成功後才改寫為 `result=success`；建置進行期間看到 `result=failed` 屬正常行為。
+> - `content-deploy.sh` 有 60 秒新鮮窗：若內容 repo 最新 commit 距離當下未滿 60 秒，會記 `result=skipped_fresh` 跳過（不建置）；須確認最新 commit 已滿 60 秒再執行 F2。
 
 ```bash
+(
+set -euo pipefail
 cp -a /var/lib/starwoven-content-deploy/state /var/lib/starwoven-content-deploy/state.pre-content-test
 stat -c '%U:%G %a %n' /var/lib/starwoven-content-deploy/state.pre-content-test
 
@@ -880,25 +966,34 @@ echo "=== F2 JOURNAL ==="
 journalctl -u starwoven-content-deploy.service --since "$SINCE_F2" --no-pager
 echo "=== F2 STATE ==="
 cat /var/lib/starwoven-content-deploy/state
+grep -q 'result=success' /var/lib/starwoven-content-deploy/state || { echo "FAIL: F2 did not end with result=success" >&2; exit 1; }
 free -h
 dmesg -T | grep -iE 'oom|killed process' | tail -n 10 || true
+)
 ```
 
 #### F3. 第二次內容部署驗證 no-op
 
 ```bash
+(
+set -euo pipefail
 SINCE_F3="$(date '+%Y-%m-%d %H:%M:%S')"
 systemctl start starwoven-content-deploy.service
 echo "=== F3 JOURNAL (should have no custom build log; systemd Started/Finished metadata is expected) ==="
 journalctl -u starwoven-content-deploy.service --since "$SINCE_F3" --no-pager
 echo "=== F3 STATE ==="
 cat /var/lib/starwoven-content-deploy/state
+grep -q 'result=no_change' /var/lib/starwoven-content-deploy/state || { echo "FAIL: F3 did not end with result=no_change" >&2; exit 1; }
+)
 ```
 
 #### F4. 真實 flock 競態與 inode 不變測試（P10）
 
 ```bash
+(
+set -euo pipefail
 echo "=== LOCK BEFORE ==="
+LOCK_INODE_BEFORE="$(stat -c '%i' /var/lib/starwoven-deploy/deploy.lock)"
 stat -c '%i %U:%G %a %n' /var/lib/starwoven-deploy/deploy.lock
 
 # 方向 1：root 持鎖 20 秒，立即 start content service → 應不阻塞、記 result=locked、無 build/publish
@@ -909,34 +1004,46 @@ sleep 1
 systemctl start starwoven-content-deploy.service
 echo "=== LOCK1 STATE (expect result=locked) ==="
 cat /var/lib/starwoven-content-deploy/state
+grep -q 'result=locked' /var/lib/starwoven-content-deploy/state || { wait "$HOLDER_PID" || true; echo "FAIL: LOCK1 did not record result=locked" >&2; exit 1; }
 echo "=== LOCK1 JOURNAL (expect no build/publish) ==="
 journalctl -u starwoven-content-deploy.service --since "$SINCE_LOCK1" --no-pager
 wait "$HOLDER_PID"
 
-# 方向 2：build 持鎖 10 秒，立即啟動程式部署 → 應阻塞等待至 build 釋放鎖才開始
+# 方向 2：build 持鎖 10 秒，立即啟動程式部署 → 應阻塞等待至 build 釋放鎖（約 10 秒）後才進入 program-build.sh 並跑完整套部署
 START_EPOCH="$(date +%s)"
 runuser -u starwoven-build -- flock -x /var/lib/starwoven-deploy/deploy.lock -c 'echo "build_lock_acquired=$(date +%s)"; sleep 10; echo "build_lock_releasing=$(date +%s)"' &
 BUILD_HOLDER_PID=$!
 sleep 1
+echo "program_deploy_invoked=$(date +%s)"
 /usr/local/sbin/starwoven-program-deploy
 END_EPOCH="$(date +%s)"
 wait "$BUILD_HOLDER_PID"
 echo "LOCK2_TOTAL_SECONDS=$(( END_EPOCH - START_EPOCH ))"
 
 echo "=== LOCK AFTER (inode must be identical to BEFORE) ==="
+LOCK_INODE_AFTER="$(stat -c '%i' /var/lib/starwoven-deploy/deploy.lock)"
 stat -c '%i %U:%G %a %n' /var/lib/starwoven-deploy/deploy.lock
+test "$LOCK_INODE_BEFORE" = "$LOCK_INODE_AFTER" || { echo "FAIL: deploy.lock inode changed" >&2; exit 1; }
 
 # 再次確認三個 PUBLIC 產物檢查仍 PASS
 runuser -u starwoven-build -- node /srv/starwoven-workspace/starwoven-website/scripts/check-public-env.mjs
 cat /var/lib/starwoven-content-deploy/state
+)
 ```
 
-#### F5. 啟用 5 分鐘 timer
+> **⛔ 暫停點（段 F 中段）**：VPS agent 貼出 F1～F4 原始輸出並**立即停止**。**F1～F4 任一項失敗絕不得執行 F5 啟用 timer！** 須待人類／開發端核對 F1～F4 全綠並指示繼續後，才執行 F5。
+
+---
+
+#### F5. 啟用 5 分鐘 timer（僅於人類／開發端核對 F1～F4 全綠後執行）
 
 ```bash
+(
+set -euo pipefail
 systemctl enable --now starwoven-content-deploy.timer
 systemctl status starwoven-content-deploy.timer --no-pager
 systemctl list-timers --all starwoven-content-deploy.timer --no-pager
+)
 ```
 
 ### 預期結果
@@ -944,7 +1051,7 @@ systemctl list-timers --all starwoven-content-deploy.timer --no-pager
 - F1 成功同步，無需密碼，www-data 可讀。
 - F2 有完整 build 與 `publish-static` journal，`state` 為 `result=success`、`last_success_sha` 填入、`peak_rss_kib` 與 `article_count` 有值。
 - F3 僅更新 `last_check_at`、`result=no_change`，journal 無自訂 build log（僅 systemd Started／Finished metadata）。
-- F4 方向 1 快速完成並記 `result=locked`、無上架；方向 2 `starwoven-program-deploy` 等待至 build 釋放鎖（約 10 秒）後才進入 build 並完成；`deploy.lock` 前後 inode 完全相同；`check-public-env.mjs` 三項 `PASS`。
+- F4 方向 1 快速完成並記 `result=locked`、無上架；方向 2 `starwoven-program-deploy` 等待至 `build_lock_releasing`（約 10 秒）後才進入 `program-build.sh` 並跑完整套部署（`LOCK2_TOTAL_SECONDS` 包含等鎖 10 秒＋完整 `npm ci`／build／上架／重啟，通常為數十秒至數分鐘）；`deploy.lock` 前後 inode 完全相同；`check-public-env.mjs` 三項 `PASS`。
 - F5 timer 為 `enabled`／`active (waiting)`，`list-timers` 顯示每 5 分鐘觸發。
 
 ### 原始輸出回貼欄位
@@ -1029,43 +1136,68 @@ done
 
 ---
 
-#### 【人類步驟】G2. 逐項核准清理清單與撤銷舊 Deploy Key（D08、D09）
+#### 【人類步驟】G2. 逐項核准清理清單、撤銷舊 Deploy Key 與整理 `/root/.ssh/config`（D08、D09）
 
 1. 若段 C2 核對確認舊 root key 曾登記在 GitHub `starwoven-studio/starwoven-content` Deploy keys，請先於 GitHub 網頁**撤銷該舊 key**。
-2. 檢視 G1 輸出，逐項明示核准刪除哪些完整路徑（段 E 建立的 `/var/lib/starwoven-deploy/pre-step3-backup-<TIMESTAMP>` 保留至最終穩定確認後另案核准，不在本步自動刪除）。
-3. 確認 OpenClaw 是否仍依賴舊路徑 `/root/.openclaw/workspace/starwoven-workspace`（若仍依賴，由人類決定是否更新設定，不讓 VPS agent 擅改）。
+2. **【人類親自處理 `/root/.ssh/config`】**：若 G1 顯示 `/root/.ssh/config` 含 `starwoven-content` 專用 `Host` 區塊，由人類親自 SSH 檢查並僅移除該專用區塊、保留其他 `Host`（**不交由 VPS agent 編輯或 `cat` 全檔**，避免誤刪或洩漏其他 Host 設定）。
+3. 檢視 G1 輸出，以**明確編號（`G3-1`～`G3-10`）逐項核准**允許 VPS agent 刪除的路徑（段 E 建立的 `/var/lib/starwoven-deploy/pre-step3-backup-<TIMESTAMP>` 保留至最終穩定確認後另案核准，不在本步自動刪除）。
+4. 確認 OpenClaw 是否仍依賴舊路徑 `/root/.openclaw/workspace/starwoven-workspace`（若仍依賴，由人類決定是否更新設定，不讓 VPS agent 擅改）。
 
 ---
 
-#### G3. 執行經人類核准的精準清理（S6-T1、S6-T2；**全完整路徑、零萬用字元**）
+#### G3. 執行經人類逐項點名核准的精準清理（S6-T1、S6-T2；**每項獨立區塊、全完整路徑、零萬用字元**）
 
-> ⚠️ 僅執行人類於 G2 明確核准的項目；未核准者請跳過。
+> ⚠️ **嚴禁整批複製貼上！** VPS agent **僅可執行人類於 G2 明確點名核准的編號子區塊**；未核准的編號完全跳過。任一子區塊失敗立即停止回報。
 
-```bash
-# 1. 舊空工作區父目錄（只在確認完全為空時以 rmdir 移除；若非空即報錯停止，嚴禁 rm -rf）
-rmdir /root/.openclaw/workspace/starwoven-workspace
+- **`[G3-1]` 舊空工作區父目錄**（僅在確認完全為空時以 `rmdir` 移除；非空即非零停止，嚴禁 `rm -rf`）：
+  ```bash
+  ( set -euo pipefail; rmdir /root/.openclaw/workspace/starwoven-workspace && echo "REMOVED: /root/.openclaw/workspace/starwoven-workspace" )
+  ```
 
-# 2. 舊 root deploy key（確認人類已於 GitHub 撤銷舊 key 後執行）
-rm -f /root/.ssh/id_ed25519_starwoven_content
-rm -f /root/.ssh/id_ed25519_starwoven_content.pub
-# 若 /root/.ssh/config 含 starwoven-content 專用 Host 區塊，請僅移除該區塊並保留其他 Host；
-# 修改前後於終端確認僅移除目標區塊（不印出任何私鑰或密碼）。
+- **`[G3-2]` 舊 root deploy key**（須先確認人類已於 GitHub 撤銷舊 key）：
+  ```bash
+  ( set -euo pipefail; rm -f /root/.ssh/id_ed25519_starwoven_content /root/.ssh/id_ed25519_starwoven_content.pub && echo "REMOVED: old root deploy key pair" )
+  ```
 
-# 3. Trash 指定殘留（不得清空整個 Trash）
-rm -f /root/.local/share/Trash/files/starwoven-content-deploy.sh
-rm -f /root/.local/share/Trash/info/starwoven-content-deploy.sh.trashinfo
+- **`[G3-3]` Trash 指定殘留**（不得清空整個 Trash）：
+  ```bash
+  ( set -euo pipefail; rm -f /root/.local/share/Trash/files/starwoven-content-deploy.sh /root/.local/share/Trash/info/starwoven-content-deploy.sh.trashinfo && echo "REMOVED: Trash residue" )
+  ```
 
-# 4. 舊備份（逐項對應人類核准清單）
-rm -rf /opt/starwoven-app.bak-20261114
-rm -rf /opt/starwoven-app.bak-20261123
-rm -rf /var/www/starwoven.bak-20261123
-rm -rf /var/www/starwoven.bak-20261123-2
-rm -rf /var/www/starwoven.bak-20261130
-rm -f /etc/starwoven/app.env.bak-20261028-commentfix
+- **`[G3-4]` 舊備份 `/opt/starwoven-app.bak-20261114`**：
+  ```bash
+  ( set -euo pipefail; rm -rf /opt/starwoven-app.bak-20261114 && echo "REMOVED: /opt/starwoven-app.bak-20261114" )
+  ```
 
-# 5. 段 F 測試備份狀態檔（若人類一併核准）
-rm -f /var/lib/starwoven-content-deploy/state.pre-content-test
-```
+- **`[G3-5]` 舊備份 `/opt/starwoven-app.bak-20261123`**：
+  ```bash
+  ( set -euo pipefail; rm -rf /opt/starwoven-app.bak-20261123 && echo "REMOVED: /opt/starwoven-app.bak-20261123" )
+  ```
+
+- **`[G3-6]` 舊備份 `/var/www/starwoven.bak-20261123`**：
+  ```bash
+  ( set -euo pipefail; rm -rf /var/www/starwoven.bak-20261123 && echo "REMOVED: /var/www/starwoven.bak-20261123" )
+  ```
+
+- **`[G3-7]` 舊備份 `/var/www/starwoven.bak-20261123-2`**：
+  ```bash
+  ( set -euo pipefail; rm -rf /var/www/starwoven.bak-20261123-2 && echo "REMOVED: /var/www/starwoven.bak-20261123-2" )
+  ```
+
+- **`[G3-8]` 舊備份 `/var/www/starwoven.bak-20261130`**：
+  ```bash
+  ( set -euo pipefail; rm -rf /var/www/starwoven.bak-20261130 && echo "REMOVED: /var/www/starwoven.bak-20261130" )
+  ```
+
+- **`[G3-9]` 舊備份 `/etc/starwoven/app.env.bak-20261028-commentfix`**：
+  ```bash
+  ( set -euo pipefail; rm -f /etc/starwoven/app.env.bak-20261028-commentfix && echo "REMOVED: /etc/starwoven/app.env.bak-20261028-commentfix" )
+  ```
+
+- **`[G3-10]` 段 F 測試備份狀態檔 `/var/lib/starwoven-content-deploy/state.pre-content-test`**：
+  ```bash
+  ( set -euo pipefail; rm -f /var/lib/starwoven-content-deploy/state.pre-content-test && echo "REMOVED: /var/lib/starwoven-content-deploy/state.pre-content-test" )
+  ```
 
 #### G4. 更正 VPS Agent `git-site-deploy` Skill（S6-T3）
 
