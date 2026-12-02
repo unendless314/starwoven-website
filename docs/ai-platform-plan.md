@@ -366,7 +366,7 @@ interface ChatProvider {
 
 | 項目 | 現況 |
 | :--- | :--- |
-| 建置方式 | **VPS 即建置機**：**切換前現況**（`docs/cms-step3-vps-sop.md` 段 A～C 搬遷與 S5 合併上線前）仍位於 `/root` 下舊工作區並沿用舊 `main` 部署；**CMS 第 3 步切換後**工作區改為 `/srv/starwoven-workspace/starwoven-website/`（並排 `starwoven-content/`；待 VPS 依 SOP 搬遷實測，驗收通過後於段 G 移除舊路徑），以非 root 建置帳號 `starwoven-build` 拉取與建置，再由 `root` 安裝並執行固定 orchestrator `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`） |
+| 建置方式 | **VPS 即建置機**：2026-12-02 已完成 CMS 第 3 步搬遷與上線，工作區位於 `/srv/starwoven-workspace/starwoven-website/`（並排 `starwoven-content/`；舊 `/root` 工作區已移除），以非 root 建置帳號 `starwoven-build` 拉取與建置，再由 `root` 安裝並執行固定 orchestrator `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`） |
 | Node.js | v24.22.1（2026-11-04 DEC-081 部署時確認；Astro 7 需 ≥ 22.23.4），`/usr/local/bin/node`（官方 tarball 系統級安裝），aarch64 |
 | nginx | 1.24.0；同主機另有 3 個站台；`nginx.conf` 已有 `zone=api`（exopolitics）→ AI 功能 zone 一律命名 `<feature>_api` |
 | 網路 | 直連、未經 CDN → `$remote_addr` 即訪客真實 IP |
@@ -423,7 +423,7 @@ location /api/tarot/ {
 
 ### 3. 部署流程：程式部署固定 orchestrator（正本 `scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`）
 
-流程隨 CMS 第 3 步改為非 root 建置＋root 固定上架副本（🔴 舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得使用，且 root 不得直接執行 repo 腳本或 root `npm`；VPS 實際上線切換待依 `docs/cms-step3-vps-sop.md` 實測）：
+流程隨 CMS 第 3 步改為非 root 建置＋root 固定上架副本（🔴 舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得使用，且 root 不得直接執行 repo 腳本或 root `npm`；2026-12-02 已依 `docs/cms-step3-vps-sop.md` 完成切換上線）：
 
 1. **前置更新與重裝固定副本**（見 `docs/cms-step3-vps-sop.md` 附錄）：`starwoven-build` 對 `/srv/starwoven-workspace/starwoven-website` 執行 `git pull --ff-only origin main`，再由 `root` 以 `install -o root -g root -m 0755` 重裝三支固定副本（`scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`、`scripts/publish-static.sh` → `/usr/local/sbin/starwoven-publish-static`、`scripts/publish-app.sh` → `/usr/local/sbin/starwoven-publish-app`）並比對 `sha256sum`。
 2. **取得共用部署鎖**：`root` 無參數執行 `/usr/local/sbin/starwoven-program-deploy`，阻塞取得與內容自動部署共用的 `/var/lib/starwoven-deploy/deploy.lock`（全程持有至重啟、冒煙與狀態寫入結束）。
@@ -448,7 +448,7 @@ location /api/tarot/ {
 
 ## 九、 第一階段遷移計畫（DEC-079：抽出共用核心，塔羅行為不變）
 
-> **⚠️ 已完成之歷史遷移紀錄（2026-10-27）**：本節僅留存當時 DEC-079 第一階段遷移脈絡供查考，**不可再直接執行本節中的舊部署指令**。CMS 第 3 步切換後禁止以 root 直接執行 repo 內 `scripts/deploy.sh`，日常程式部署一律改依第八節第 3 小節與 `docs/cms-step3-vps-sop.md`（由 `starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`）。
+> **⚠️ 已完成之歷史遷移紀錄（2026-10-27）**：本節僅留存當時 DEC-079 第一階段遷移脈絡供查考，**不可再直接執行本節中的舊部署指令**。現行（CMS 第 3 步已於 2026-12-02 上線）禁止以 root 直接執行 repo 內 `scripts/deploy.sh`，日常程式部署一律改依第八節第 3 小節與 `docs/cms-step3-vps-sop.md`（由 `starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`）。
 
 ### 1. 範圍
 

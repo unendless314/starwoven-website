@@ -1,6 +1,7 @@
 # CMS 第 3 步：VPS 部署改造逐步 SOP
 
 - **文件地位**：本檔為 CMS 第 3 步 VPS 改造與上線切換之**唯一正本**，對應 `docs/cms-plan.md` 第六／七節與 `.herdr/notes/2026-12-02-cms-step3-plan.md`。
+- **執行狀態**：已於 **2026-12-02** 依本 SOP 完成首次切換上線（website `main` merge `0a718f9`、content `496f25e`；journald 維持現狀；`/var/lib/starwoven-deploy/pre-step3-backup-20261202T090720Z` 保留待約一週後經人類核准另刪）；本檔留存作為日後重建 VPS 與日常部署（附錄）參考。
 - **適用對象**：非本專案開發者、逐字照做的 VPS agent（`root` 權限），以及負責核准、GitHub 設定與目視驗收的人類操作者。
 - **運作規則**：
   1. 本 SOP 分為 **A～G 七段**。**每段結束後，VPS agent 必須立即停止並完整回貼原始輸出**（不可摘要、不可省略），經人類／開發端核對並明確指示後，才可進入下一段。**嚴禁跨段續跑。**
@@ -443,6 +444,7 @@ ssh-keygen -lf /home/starwoven-build/.ssh/known_hosts
 
 1. 核對 C1 回報的 `GITHUB HOST KEY FINGERPRINT` 與 GitHub 官方 SSH key fingerprint 一致。
 2. 前往 GitHub `starwoven-studio/starwoven-content` → **Settings → Deploy keys → Add deploy key**：
+   - 若頁面顯示 `"Disabled by starwoven-studio"` 且無 Add 按鈕，須先由組織擁有者至 `starwoven-studio` 組織 **Settings → Deploy keys** 改為 **Enabled** 後，再回到 repo 登記。
    - **Title**：含主機／帳號／日期（例如 `vps-starwoven-build-2026-12-02`）。
    - **Key**：貼上 C1 回報的 `NEW PUBLIC KEY`。
    - **Allow write access**：**切勿勾選**（必須為 read-only）。
@@ -672,7 +674,7 @@ done
 - `visudo -cf` 顯示 parsed OK；`systemd-analyze verify` 無錯誤。
 - `systemctl show` 顯示 `MemoryMax=3221225472`（3G）、`MemorySwapMax=0`、`Environment` 含 `/usr/local/bin` 與 `NODE_OPTIONS=--max-old-space-size=2048`、`TimeoutStartUSec=infinity`（無自訂啟動逾時）。
 - `timer_enabled=disabled`、`timer_active=inactive`。
-- transient `systemd-run` 成功印出 `heap_limit_mib`（約 2048～2100）。
+- transient `systemd-run` 成功印出 `heap_limit_mib`（約 2240，對應 Node 24 的 `old-space 2048`＋young generation；不設旗標時約 4288）。
 - `sudo -n -l` 只列 `(root) NOPASSWD: /usr/local/sbin/starwoven-publish-static ""`，四項負向測試皆為 `PASS`。
 
 ### 原始輸出回貼欄位

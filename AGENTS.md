@@ -208,14 +208,14 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
   不放在 VPS 的工具資料夾。跨 repo 一律用相對路徑（如 `../starwoven-content`）。
 - **本機再測後台須知**：`public/admin/config.yml` 正式設定不含 `site_domain: localhost`；日後本機再測 `/admin/index.html` 登入時須暫時加回 `site_domain: localhost`，測後移除（勿留於 commit）。
 - Server IP: `<YOUR_VPS_IP>` · domain `starwoven.xyz`（A records for `@`/`www`）。
-- **VPS 工作區與帳號分工（CMS 第 3 步定案；VPS 搬遷與切換依 `docs/cms-step3-vps-sop.md`，待 VPS 實測）**：
-  - 工作區：`/srv/starwoven-workspace/`（`root:starwoven-build` `0750`），其下並排 `starwoven-website/` 與 `starwoven-content/`（由 `starwoven-build` 擁有；`.env` 僅含 `PUBLIC_*`、mode `0600`）。
+- **VPS 工作區與帳號分工（CMS 第 3 步已於 2026-12-02 切換上線，操作與重建參考 `docs/cms-step3-vps-sop.md`）**：
+  - 工作區：`/srv/starwoven-workspace/`（`root:starwoven-build` `0750`；舊 `/root` 工作區已移除），其下並排 `starwoven-website/` 與 `starwoven-content/`（由 `starwoven-build` 擁有；`.env` 僅含 `PUBLIC_*`、mode `0600`）。
   - 建置帳號 `starwoven-build`（nologin 系統帳號）：負責 `git`、`npm`、build、`.deploy-app/` staging 與持有內容 repo 唯讀 deploy key；讀不到 `/etc/starwoven/app.env`；sudo 僅限無參數 `/usr/local/sbin/starwoven-publish-static`（`/etc/sudoers.d/starwoven-build`）。
   - 執行期 B 層維持現名（2026-12-02 定案）：靜態站 `/var/www/starwoven`（`www-data`）、AI 後端 `/opt/starwoven-app`（`root:root`、`starwoven` 帳號唯讀可執行）、機密 `/etc/starwoven/app.env`（`root` `700`/`600`）、服務 `starwoven-app`（`systemd/starwoven-app.service`，監聽 `127.0.0.1:4321`，帳號 `starwoven`）。
 - **兩種部署（共用鎖 `/var/lib/starwoven-deploy/deploy.lock`、共用狀態檔 `/var/lib/starwoven-content-deploy/state` 與寫入鎖 `.state.lock`）**：
   - **程式部署（人工）**：root 不得直接執行 repo 腳本或 root `npm`。每次先由 `starwoven-build` 拉取 `starwoven-website` `main`，再由 `root` 重裝三支固定副本（`scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`、`scripts/publish-static.sh` → `/usr/local/sbin/starwoven-publish-static`、`scripts/publish-app.sh` → `/usr/local/sbin/starwoven-publish-app`）並比對 hash，最後執行 `/usr/local/sbin/starwoven-program-deploy`（阻塞取鎖 → `systemd-run` 降權跑 `scripts/program-build.sh` → `scripts/check-public-env.mjs` → 兩支固定上架器 → 重啟 `starwoven-app` 與 AI 冒煙）。
-  - **內容自動部署（timer）**：`systemd/starwoven-content-deploy.{service,timer}` 每 5 分鐘輪詢 `starwoven-content`（`scripts/content-deploy.sh`），不拉 website、不跑 `npm ci`、不重啟 AI，建置前預寫 `attempted_sha`＋`result=failed`（成功才改 `success`），鎖忙記 `result=locked`，同 SHA 失敗不自動重試。
-  - 兩種建置均套用 `NODE_OPTIONS=--max-old-space-size=2048`、`MemoryMax=3G`、`MemorySwapMax=0`（首次峰值待 VPS 實測）。
+  - **內容自動部署（timer，已啟用）**：`systemd/starwoven-content-deploy.{service,timer}` 每 5 分鐘輪詢 `starwoven-content`（`scripts/content-deploy.sh`），不拉 website、不跑 `npm ci`、不重啟 AI，建置前預寫 `attempted_sha`＋`result=failed`（成功才改 `success`），鎖忙記 `result=locked`，同 SHA 失敗不自動重試。
+  - 兩種建置均套用 `NODE_OPTIONS=--max-old-space-size=2048`、`MemoryMax=3G`、`MemorySwapMax=0`（2026-12-02 首次實測峰值：程式部署約 850 MiB／4 秒、內容部署約 663 MiB／3 秒，無 OOM、未用 swap）。
 - **`nginx/starwoven.conf` in this repo is the canonical vhost** — includes the
   `/reiki` / `/akashic` 301s, static caching, gzip, security headers。Add as a
   new vhost only; never edit existing server blocks。
