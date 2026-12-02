@@ -1,0 +1,9 @@
+# 星靈織語 Starwoven — 建置帳號最小 sudo 授權（CMS 第 3 步）
+# 安裝位置固定為：/etc/sudoers.d/starwoven-build（root:root，mode 0440）
+# ⚠️ 檔名不可含「.」或以「~」結尾，否則 sudoers 的 #includedir 會靜默忽略本檔。
+# 安裝與檢查：
+#   install -o root -g root -m 0440 deploy/starwoven-build.sudoers /etc/sudoers.d/starwoven-build
+#   visudo -cf /etc/sudoers.d/starwoven-build
+# 契約：僅允許 starwoven-build 以非互動免密（NOPASSWD）執行固定靜態上架器，且 "" 明確禁止攜帶任何參數。
+
+starwoven-build ALL=(root) NOPASSWD: /usr/local/sbin/starwoven-publish-static ""

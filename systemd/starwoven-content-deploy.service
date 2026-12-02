@@ -1,0 +1,25 @@
+# 星靈織語 Starwoven — 內容自動部署服務（CMS 第 3 步）
+# 安裝（root:root 0644）：
+#   install -o root -g root -m 0644 systemd/starwoven-content-deploy.service /etc/systemd/system/starwoven-content-deploy.service
+#   systemctl daemon-reload
+# 說明：由 starwoven-content-deploy.timer 每 5 分鐘觸發；亦可在 SOP 驗收時以 systemctl start 手動執行。
+# 資源限制（已定案初值，見 plan 第 6.1 節）：NODE_OPTIONS=--max-old-space-size=2048、MemoryMax=3G、MemorySwapMax=0。
+# 刻意不設 TimeoutStartSec（維持 Type=oneshot 預設無啟動逾時，避免正常建置被 90 秒等任意上限截斷）。
+# 刻意不設 NoNewPrivileges=true（sudo 提權呼叫固定靜態上架器需要）與 ProtectHome=true（build 帳號 ~/.ssh 與 npm cache 需要）。
+# 刻意不設 StateDirectory=（/var/lib/starwoven-content-deploy 與 /var/lib/starwoven-deploy 由 SOP 依權限表精確建立，不由此 unit 改寫權限）。
+
+[Unit]
+Description=Starwoven CMS content auto-deploy (build and publish static site)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=starwoven-build
+Group=starwoven-build
+WorkingDirectory=/srv/starwoven-workspace/starwoven-website
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=NODE_OPTIONS=--max-old-space-size=2048
+MemoryMax=3G
+MemorySwapMax=0
+ExecStart=/bin/bash /srv/starwoven-workspace/starwoven-website/scripts/content-deploy.sh
