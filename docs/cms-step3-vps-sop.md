@@ -199,6 +199,12 @@ git -C "$OLD_WEBSITE" status --ignored --short --untracked-files=normal
 ```bash
 namei -l /srv /var/www/starwoven /opt/starwoven-app /etc/starwoven/app.env
 ls -la /srv
+if [ -d /var/www/starwoven/.well-known ]; then
+  echo "WELL_KNOWN_PRE_A=present"
+  stat -c '%U:%G %a %n' /var/www/starwoven/.well-known
+else
+  echo "WELL_KNOWN_PRE_A=absent (certbot webroot 驗證後自動清理空目錄屬常見正常狀態)"
+fi
 stat -c '%U:%G %a %s %n' \
   /root/.ssh/id_ed25519_starwoven_content \
   /root/.ssh/id_ed25519_starwoven_content.pub \
@@ -481,8 +487,9 @@ for u in starwoven www-data; do
   fi
 done
 
-# 7. 非破壞性 push dry-run（預期非零拒絕；以條件式接住，不建測試 commit）
-if runuser -u starwoven-build -- git -C /srv/starwoven-workspace/starwoven-content push --dry-run origin main 2>&1; then
+# 7. 非破壞性 push dry-run（對不存在的測試 ref 送出 dry-run，避免剛 clone 時 origin main 成為 no-op；
+#    無論 server 在 git-receive-pack 連線階段或 ref 協商階段拒絕皆回非零；以條件式接住，不建測試 commit）
+if runuser -u starwoven-build -- git -C /srv/starwoven-workspace/starwoven-content push --dry-run origin HEAD:refs/heads/starwoven-deploy-key-write-test 2>&1; then
   echo "FAIL: deploy key unexpectedly allowed push"
 else
   echo "PASS: deploy key rejected push (read-only confirmed)"
@@ -694,13 +701,27 @@ du -sh /var/www/starwoven /opt/starwoven-app /srv/starwoven-workspace/starwoven-
 ```bash
 BACKUP_DIR="/var/lib/starwoven-deploy/pre-step3-backup-$(date -u +%Y%m%dT%H%M%SZ)"
 install -d -o root -g root -m 0700 "$BACKUP_DIR"
+
+# 記錄切換前 .well-known 基準狀態（certbot webroot 驗證後常自動移除空目錄；若原本存在則必須完整備份並在部署後保留）
+if [ -d /var/www/starwoven/.well-known ]; then
+  echo "present" > "$BACKUP_DIR/well-known.pre-state"
+else
+  echo "absent" > "$BACKUP_DIR/well-known.pre-state"
+fi
+
 cp -a /var/www/starwoven "$BACKUP_DIR/www-starwoven"
 cp -a /opt/starwoven-app "$BACKUP_DIR/opt-starwoven-app"
 
 echo "BACKUP_DIR=$BACKUP_DIR"
+echo "WELL_KNOWN_PRE=$(cat "$BACKUP_DIR/well-known.pre-state")"
 stat -c '%U:%G %a %n' "$BACKUP_DIR" "$BACKUP_DIR/www-starwoven" "$BACKUP_DIR/opt-starwoven-app"
 du -sh "$BACKUP_DIR/www-starwoven" "$BACKUP_DIR/opt-starwoven-app"
-ls -la "$BACKUP_DIR/www-starwoven/.well-known" 2>&1 || echo "NO_WELL_KNOWN_IN_WEBROOT"
+if [ "$(cat "$BACKUP_DIR/well-known.pre-state")" = "present" ]; then
+  test -d "$BACKUP_DIR/www-starwoven/.well-known"
+  ls -la "$BACKUP_DIR/www-starwoven/.well-known"
+else
+  echo "NOTE: /var/www/starwoven/.well-known 切換前不存在（certbot webroot 清理空目錄屬常見行為，請人類核對段 A8 基準）"
+fi
 
 # 還原指令 dry-run（不修改線上）
 rsync -a --dry-run --delete --exclude=.well-known "$BACKUP_DIR/www-starwoven/" /var/www/starwoven/ | head -n 20
@@ -732,11 +753,24 @@ systemctl is-active nginx starwoven-app
 systemctl list-units --type=service --state=running --no-pager | grep -E 'starwoven|astroplate|exopolitics|openai|nginx' || true
 nginx -t
 
-# 2. 權限與跨帳號可讀性驗證
+# 2. 權限與跨帳號可讀性驗證（含 .well-known 基準對照）
 runuser -u www-data -- test -r /var/www/starwoven/index.html && echo "PASS: www-data reads index.html"
 runuser -u www-data -- test -r /var/www/starwoven/404.html && echo "PASS: www-data reads 404.html"
 runuser -u starwoven -- test -r /opt/starwoven-app/dist/server/entry.mjs && echo "PASS: starwoven reads entry.mjs"
-stat -c '%U:%G %a %n' /var/www/starwoven /var/www/starwoven/.well-known /opt/starwoven-app /opt/starwoven-app/dist/server/entry.mjs 2>&1 || true
+stat -c '%U:%G %a %n' /var/www/starwoven /opt/starwoven-app /opt/starwoven-app/dist/server/entry.mjs
+
+BACKUP_DIR="${BACKUP_DIR:-$(ls -1dt /var/lib/starwoven-deploy/pre-step3-backup-* 2>/dev/null | head -n 1)}"
+test -f "$BACKUP_DIR/well-known.pre-state"
+WELL_KNOWN_PRE="$(cat "$BACKUP_DIR/well-known.pre-state")"
+if [ "$WELL_KNOWN_PRE" = "present" ]; then
+  test -d /var/www/starwoven/.well-known
+  runuser -u www-data -- test -r /var/www/starwoven/.well-known
+  runuser -u www-data -- test -x /var/www/starwoven/.well-known
+  stat -c '%U:%G %a %n' /var/www/starwoven/.well-known
+  echo "PASS: .well-known preserved and readable by www-data"
+else
+  echo "INFO: .well-known was absent before deploy (matches pre-deploy baseline; if unexpected, human may approve certbot renew --dry-run)"
+fi
 
 # 3. 公開頁面與兩個 AI 端點冒煙原始輸出
 curl -sS -o /dev/null -w 'home=%{http_code}\n' https://starwoven.xyz/
@@ -760,7 +794,7 @@ cat /var/lib/starwoven-content-deploy/state
 ### 預期結果
 
 - E3 完整成功，結束行顯示正確的 `website=<MERGE_SHA>`、`content=<CONTENT_SHA>`、`articles=5`（或人類確認數）、`build_seconds`、`peak_rss_kib`、`smoke=2`。
-- `dmesg` 無本次建置 OOM kill；同機他站與 `starwoven-app` 皆 active；`nginx -t` 通過；`.well-known` 保留。
+- `dmesg` 無本次建置 OOM kill；同機他站與 `starwoven-app` 皆 active；`nginx -t` 通過；若切換前 `.well-known` 存在，部署後仍存在且 `www-data` 可讀可進入（若切換前本不存在，則回報符合基準交人類核對）。
 - `home=200`、`blog=200`、`notfound=404`；兩個 AI 端點皆回 `HTTP/1.1 400` 且 body 含 `"INVALID_REQUEST"`。
 - `check-public-env.mjs` 三行皆 `PASS`。
 - `state` 顯示 `result=success` 與正確的 `last_success_sha`。
@@ -771,7 +805,7 @@ cat /var/lib/starwoven-content-deploy/state
 
 ### 停止條件
 
-- 磁碟空間不足、備份失敗、`starwoven-program-deploy` 非零退出、任一 `PUBLIC_*_API_URL` 為 `FAIL`、AI 冒煙失敗、或他站異常。
+- 磁碟空間不足、備份失敗、切換前存在 `.well-known` 但備份遺失或部署後消失／`www-data` 不可讀、`starwoven-program-deploy` 非零退出、任一 `PUBLIC_*_API_URL` 為 `FAIL`、AI 冒煙失敗、或他站異常。
 
 ### Rollback（嚴格區分 rsync 前後）
 
