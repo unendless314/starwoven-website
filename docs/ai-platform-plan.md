@@ -366,7 +366,7 @@ interface ChatProvider {
 
 | 項目 | 現況 |
 | :--- | :--- |
-| 建置方式 | **VPS 即建置機**：CMS 第 3 步將工作區定案於 `/srv/starwoven-workspace/starwoven-website/`（並排 `starwoven-content/`；待 VPS 依 `docs/cms-step3-vps-sop.md` 搬遷實測），以非 root 建置帳號 `starwoven-build` 拉取與建置，再由 `root` 安裝並執行固定 orchestrator `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`；舊路徑原位於 `/root` 下已汰換） |
+| 建置方式 | **VPS 即建置機**：**切換前現況**（`docs/cms-step3-vps-sop.md` 段 A～C 搬遷與 S5 合併上線前）仍位於 `/root` 下舊工作區並沿用舊 `main` 部署；**CMS 第 3 步切換後**工作區改為 `/srv/starwoven-workspace/starwoven-website/`（並排 `starwoven-content/`；待 VPS 依 SOP 搬遷實測，驗收通過後於段 G 移除舊路徑），以非 root 建置帳號 `starwoven-build` 拉取與建置，再由 `root` 安裝並執行固定 orchestrator `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`） |
 | Node.js | v24.22.1（2026-11-04 DEC-081 部署時確認；Astro 7 需 ≥ 22.23.4），`/usr/local/bin/node`（官方 tarball 系統級安裝），aarch64 |
 | nginx | 1.24.0；同主機另有 3 個站台；`nginx.conf` 已有 `zone=api`（exopolitics）→ AI 功能 zone 一律命名 `<feature>_api` |
 | 網路 | 直連、未經 CDN → `$remote_addr` 即訪客真實 IP |
@@ -448,6 +448,8 @@ location /api/tarot/ {
 
 ## 九、 第一階段遷移計畫（DEC-079：抽出共用核心，塔羅行為不變）
 
+> **⚠️ 已完成之歷史遷移紀錄（2026-10-27）**：本節僅留存當時 DEC-079 第一階段遷移脈絡供查考，**不可再直接執行本節中的舊部署指令**。CMS 第 3 步切換後禁止以 root 直接執行 repo 內 `scripts/deploy.sh`，日常程式部署一律改依第八節第 3 小節與 `docs/cms-step3-vps-sop.md`（由 `starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`）。
+
 ### 1. 範圍
 
 - **做**：將塔羅程式之共用部分搬至 `src/lib/ai/`；環境變數 `TAROT_AI_*` 改名 `AI_*`；nginx `location /api/` 改為 `location /api/tarot/`、named location 改名；`deploy.sh` 冒煙請求改為端點陣列、log 檢查字串更新；log 新增 `feature` 欄位；同步更新 `AGENTS.md`、`.env.example`、`tarot-plan.md`。
@@ -500,15 +502,15 @@ location /api/tarot/ {
 利用「schema 以外之變數不被讀取」之性質，新舊名稱可並存：
 
 1. **部署前**：於 VPS `app.env` **新增** `AI_API_KEY` 等 `AI_*` 變數（值同舊 `TAROT_AI_*`），**保留**舊變數。舊程式不讀新變數，線上無影響。
-2. 部署第一階段（`git pull` → `deploy.sh` → 替換 nginx vhost）。新程式只讀 `AI_*`。
+2. 部署第一階段（歷史指令：`git pull` → `deploy.sh` → 替換 nginx vhost；**不可再執行，現行部署見第八節第 3 小節**）。新程式只讀 `AI_*`。
 3. 驗收通過、穩定運行後，於第二階段部署時刪除 `app.env` 中之舊 `TAROT_AI_*`。
 - 回滾：第一階段期間舊變數仍在，`git revert` 後直接重新部署即可，不需編輯 `app.env`。
 - ⚠️ 新舊並存解決的是**設定相容**：部署與回滾都不需要和程式同步編輯 `app.env`。它**不是 API 零停機**：`deploy.sh` 執行 `systemctl restart` 的數秒內，AI 端點回 nginx JSON 502 `SERVICE_DOWN`、前端顯示通用錯誤，靜態頁面不受影響。這與 v0.9 起每次部署相同；引流小遊戲可接受，不另做 graceful／rolling restart。
 - 本機 `.env` 同步改名（開發者自行處理）。
 
-### 5. 部署順序
+### 5. 部署順序（歷史紀錄，不可再直接執行；現行部署見第八節第 3 小節）
 
-⓪ 備份現行 vhost（`sites-available/starwoven.bak-YYYYMMDD`）→ ① `app.env` 新增 `AI_*`（第 4 小節）→ ② `git pull`＋`scripts/deploy.sh` → ③ 替換 nginx vhost → `nginx -t` → reload → ④ 線上驗收（第 3 小節第 7 項）。
+⓪ 備份現行 vhost（`sites-available/starwoven.bak-YYYYMMDD`）→ ① `app.env` 新增 `AI_*`（第 4 小節）→ ② `git pull`＋`scripts/deploy.sh`（歷史指令） → ③ 替換 nginx vhost → `nginx -t` → reload → ④ 線上驗收（第 3 小節第 7 項）。
 - ② 與 ③ 之間 nginx 仍為舊 `location /api/`，可正常轉送 `/api/tarot/reading`；除 ② 服務重啟之數秒（第 4 小節）外無其他中斷。
 
 ---
