@@ -36,6 +36,7 @@ readonly WORKSPACE_DIR=/srv/starwoven-workspace
 readonly WEBSITE_DIR=/srv/starwoven-workspace/starwoven-website
 readonly CONTENT_DIR=/srv/starwoven-workspace/starwoven-content
 readonly PROGRAM_BUILD_SCRIPT=/srv/starwoven-workspace/starwoven-website/scripts/program-build.sh
+readonly CHECK_PUBLIC_ENV_SCRIPT=/srv/starwoven-workspace/starwoven-website/scripts/check-public-env.mjs
 readonly PUBLISH_STATIC_BIN=/usr/local/sbin/starwoven-publish-static
 readonly PUBLISH_APP_BIN=/usr/local/sbin/starwoven-publish-app
 readonly LOCK_FILE=/var/lib/starwoven-deploy/deploy.lock
@@ -61,6 +62,7 @@ id "$APP_USER" >/dev/null 2>&1 || die "服務帳號 $APP_USER 不存在"
 [ ! -L "$WEBSITE_DIR" ] && [ -d "$WEBSITE_DIR" ] || die "$WEBSITE_DIR 不存在或為符號連結"
 [ ! -L "$CONTENT_DIR" ] && [ -d "$CONTENT_DIR" ] || die "$CONTENT_DIR 不存在或為符號連結"
 [ ! -L "$PROGRAM_BUILD_SCRIPT" ] && [ -f "$PROGRAM_BUILD_SCRIPT" ] || die "$PROGRAM_BUILD_SCRIPT 不存在或為符號連結"
+[ ! -L "$CHECK_PUBLIC_ENV_SCRIPT" ] && [ -f "$CHECK_PUBLIC_ENV_SCRIPT" ] || die "$CHECK_PUBLIC_ENV_SCRIPT 不存在或為符號連結"
 [ ! -L "$PUBLISH_STATIC_BIN" ] && [ -x "$PUBLISH_STATIC_BIN" ] || die "$PUBLISH_STATIC_BIN 不存在或不可執行"
 [ ! -L "$PUBLISH_APP_BIN" ] && [ -x "$PUBLISH_APP_BIN" ] || die "$PUBLISH_APP_BIN 不存在或不可執行"
 [ ! -L "$LOCK_FILE" ] && [ -f "$LOCK_FILE" ] || die "$LOCK_FILE 不存在或為符號連結"
@@ -201,12 +203,12 @@ systemd-run \
   --uid="$BUILD_USER" \
   --gid="$BUILD_GROUP" \
   --working-directory="$WEBSITE_DIR" \
+  -p "Type=oneshot" \
   -p "Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
   -p "Environment=NODE_OPTIONS=--max-old-space-size=2048" \
   -p "Environment=STARWOVEN_METRICS_FILE=$METRICS_FILE" \
   -p "MemoryMax=3G" \
   -p "MemorySwapMax=0" \
-  -p "TimeoutStartSec=infinity" \
   -p "UMask=0027" \
   -- /bin/bash "$PROGRAM_BUILD_SCRIPT" || BUILD_RC=$?
 
@@ -235,6 +237,11 @@ fi
 if [ -z "$WEBSITE_SHA" ]; then
   WEBSITE_SHA="$(runuser -u "$BUILD_USER" -- git -C "$WEBSITE_DIR" rev-parse HEAD 2>/dev/null || true)"
 fi
+
+# 4.5. 在任何 rsync 前，以建置帳號驗證三個 PUBLIC_*_API_URL 已編入 dist/client（僅輸出 PASS/FAIL）
+step "驗證 PUBLIC_*_API_URL 產物（$CHECK_PUBLIC_ENV_SCRIPT）"
+runuser -u "$BUILD_USER" -- /usr/bin/env PATH="$PATH" node "$CHECK_PUBLIC_ENV_SCRIPT" \
+  || record_failure_and_die "PUBLIC_*_API_URL 產物檢查失敗，未觸碰線上目錄"
 
 # 5. 呼叫固定靜態與後端上架器（無參數）
 step "同步靜態站 → $WEB_ROOT（$PUBLISH_STATIC_BIN）"
