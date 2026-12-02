@@ -140,13 +140,19 @@ exec "$REAL_GIT" "\$@"
 EOF
   chmod +x "$ENV_DIR/bin/git"
 
-  # Fake npm wrapper：禁止 npm ci；run build 時依 FAKE_NPM_RC 決定成敗並產出 dist/
+  # Fake npm wrapper：禁止 npm ci；支援 FAKE_KILL_PID_FILE 模擬 cgroup OOM/SIGKILL；run build 依 FAKE_NPM_RC 決定成敗
   cat > "$ENV_DIR/bin/npm" <<'EOF'
 #!/usr/bin/env bash
 printf '%s | CONTENT_DIR=%s\n' "$*" "${CONTENT_DIR:-}" >> "$FAKE_NPM_LOG"
 if [ "${1:-}" = "ci" ]; then
   printf 'ERROR: npm ci must not be called by content-deploy\n' >&2
   exit 98
+fi
+if [ -n "${FAKE_KILL_PID_FILE:-}" ] && [ -f "$FAKE_KILL_PID_FILE" ]; then
+  target_pid="$(cat "$FAKE_KILL_PID_FILE")"
+  printf 'fake OOM/SIGKILL killing deploy pid=%s\n' "$target_pid" >&2
+  kill -KILL "$target_pid" 2>/dev/null || true
+  exit 137
 fi
 if [ "${FAKE_NPM_RC:-0}" -ne 0 ]; then
   printf 'fake astro build failed\n' >&2
@@ -650,6 +656,82 @@ test_14_publish_failure_marks_failed_keeps_last_success() {
   assert_nonempty "$(read_state_field "$STATE_FILE" failure_since)" "failure_since recorded"
 }
 
+# 15. 建置中途遭 SIGKILL（模擬 cgroup OOM / systemd OOMPolicy=stop）：state 已記 failed，下一輪同 SHA 不重建
+test_15_oom_or_signal_kill_mid_build_prevents_retry() {
+  setup_sandbox "case15"
+  local sha_oom t_mature pid_file first_failure_since
+  sha_oom="$(push_content_commit "2026-12-01T00:10:00Z" "oom post" "blog/post-oom.md" "# OOM")"
+  write_raw_state "$STATE_FILE" "2026-12-01T00:00:00Z" "2026-12-01T00:00:00Z" "3" \
+    "$INIT_SHA" "$sha_oom" "$INIT_SHA" "$INIT_SHA" "skipped_fresh" "" "1234" "1"
+
+  t_mature="$(date -u -d '2026-12-01T00:12:00Z' +%s)"
+  pid_file="$ENV_DIR/deploy.pid"
+
+  # 以 exec 啟動 content-deploy.sh 讓 pid_file 記錄其精確 PID，fake npm 於建置中途送出 SIGKILL
+  RUN_RC=0
+  env \
+    PATH="$ENV_DIR/bin:$PATH" \
+    STARWOVEN_WEBSITE_DIR="$ENV_DIR/website" \
+    STARWOVEN_CONTENT_DIR="$ENV_DIR/content" \
+    STARWOVEN_STATE_DIR="$ENV_DIR/state" \
+    STARWOVEN_STATE_FILE="$STATE_FILE" \
+    STARWOVEN_LOCK_FILE="$LOCK_FILE" \
+    STARWOVEN_TIME_BIN="/nonexistent/gnu-time" \
+    STARWOVEN_NOW_EPOCH="$t_mature" \
+    FAKE_GIT_LOG="$FAKE_GIT_LOG" \
+    FAKE_NPM_LOG="$FAKE_NPM_LOG" \
+    FAKE_SUDO_LOG="$FAKE_SUDO_LOG" \
+    FAKE_KILL_PID_FILE="$pid_file" \
+    bash -c 'printf "%s\n" "$$" > "$1"; exec bash "$2"' _ "$pid_file" "$CONTENT_DEPLOY_SCRIPT" >/dev/null 2>&1 || RUN_RC=$?
+
+  assert_ne "$RUN_RC" "0" "killed deploy must exit non-zero"
+  assert_file_empty "$FAKE_SUDO_LOG" "must not publish when killed mid-build"
+  assert_eq "$(read_state_field "$STATE_FILE" result)" "failed" "pre-written result=failed survives SIGKILL"
+  assert_eq "$(read_state_field "$STATE_FILE" attempted_sha)" "$sha_oom" "attempted_sha recorded before build"
+  assert_eq "$(read_state_field "$STATE_FILE" pending_sha)" "" "pending_sha cleared before build"
+  assert_eq "$(read_state_field "$STATE_FILE" last_success_sha)" "$INIT_SHA" "last_success_sha unchanged"
+  first_failure_since="$(read_state_field "$STATE_FILE" failure_since)"
+  assert_nonempty "$first_failure_since" "failure_since recorded before build"
+
+  # 下一輪同 SHA：不得重新 fetch／build／publish，且保留首次 failure_since
+  sleep 1
+  reset_logs
+  run_deploy "$(( t_mature + 300 ))"
+
+  assert_eq "$RUN_RC" "0" "next round skip exit 0"
+  assert_eq "${#RUN_OUT}" "0" "silent skip on next round"
+  assert_eq "$(read_state_field "$STATE_FILE" result)" "failed" "remains failed"
+  assert_eq "$(read_state_field "$STATE_FILE" failure_since)" "$first_failure_since" "first failure_since preserved"
+  assert_not_contains "$FAKE_GIT_LOG" "fetch" "no fetch on next round"
+  assert_file_empty "$FAKE_NPM_LOG" "no rebuild on next round"
+  assert_file_empty "$FAKE_SUDO_LOG" "no publish on next round"
+}
+
+# 16. 已失敗 SHA 歷經暫時性 check_failed 或 locked 後，下一輪恢復仍不重試並還原 failed／保留 failure_since
+test_16_failed_sha_not_retried_after_transient_check_failed_or_locked() {
+  setup_sandbox "case16"
+  local sha_bad t_now transient_res
+  sha_bad="$(push_content_commit "2026-12-01T00:10:00Z" "bad post" "blog/post-bad.md" "# Bad")"
+  t_now="$(date -u -d '2026-12-01T00:20:00Z' +%s)"
+
+  for transient_res in check_failed locked; do
+    write_raw_state "$STATE_FILE" "2026-12-01T00:15:00Z" "2026-12-01T00:12:00Z" "1" \
+      "$sha_bad" "$sha_bad" "$sha_bad" "$INIT_SHA" "$transient_res" "2026-12-01T00:12:00Z" "unknown" "1"
+    reset_logs
+
+    run_deploy "$t_now"
+
+    assert_eq "$RUN_RC" "0" "exit 0 after $transient_res"
+    assert_eq "${#RUN_OUT}" "0" "silent skip after $transient_res"
+    assert_eq "$(read_state_field "$STATE_FILE" result)" "failed" "result restored to failed after $transient_res"
+    assert_eq "$(read_state_field "$STATE_FILE" pending_sha)" "" "pending cleared after $transient_res"
+    assert_eq "$(read_state_field "$STATE_FILE" failure_since)" "2026-12-01T00:12:00Z" "failure_since preserved after $transient_res"
+    assert_not_contains "$FAKE_GIT_LOG" "fetch" "no fetch after $transient_res"
+    assert_file_empty "$FAKE_NPM_LOG" "no build after $transient_res"
+    assert_file_empty "$FAKE_SUDO_LOG" "no publish after $transient_res"
+  done
+}
+
 run_case test_01_empty_last_success_must_build
 run_case test_02_no_change_silent_clears_stale_pending
 run_case test_03_fresh_commit_skipped_as_pending
@@ -664,6 +746,8 @@ run_case test_11_lock_busy_updates_locked_preserves_fields
 run_case test_12_zero_blog_articles_with_root_readme_fails
 run_case test_13_content_symlink_fails_before_build
 run_case test_14_publish_failure_marks_failed_keeps_last_success
+run_case test_15_oom_or_signal_kill_mid_build_prevents_retry
+run_case test_16_failed_sha_not_retried_after_transient_check_failed_or_locked
 
 printf '\nSUMMARY: passed=%d failed=%d (flock_mode=%s)\n' \
   "$PASS_COUNT" "$FAIL_COUNT" "$([ "$HAS_REAL_FLOCK" -eq 1 ] && echo real || echo fake)"

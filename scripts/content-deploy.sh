@@ -249,6 +249,24 @@ if [ -L "$WEBSITE_DIR" ] || [ ! -d "$WEBSITE_DIR" ]; then
 fi
 
 deploy_log "content-deploy: building candidate=$CANDIDATE_SHA"
+
+# 建置開始前先預寫 attempted_sha 與 result=failed（並清 pending、依同 SHA 規則保留首次 failure_since）：
+# 若建置途中因 cgroup MemoryMax 觸發 OOM（systemd 預設 OOMPolicy=stop）或訊號終止而走不到收尾，
+# state 仍已標記該 SHA 失敗，避免 5 分鐘後重複觸發同版本 OOM；建置與上架全部成功後再改寫為 success。
+BUILD_START_UTC="$(deploy_now_utc)"
+STATE_LAST_CHECK_AT="$BUILD_START_UTC"
+STATE_LAST_BUILD_AT="$BUILD_START_UTC"
+STATE_REMOTE_SHA="$CANDIDATE_SHA"
+STATE_PENDING_SHA=""
+STATE_ATTEMPTED_SHA="$CANDIDATE_SHA"
+STATE_RESULT="failed"
+if [ "$PREV_RESULT" = "failed" ] && [ "$PREV_ATTEMPTED_SHA" = "$CANDIDATE_SHA" ] && [ -n "$PREV_FAILURE_SINCE" ]; then
+  STATE_FAILURE_SINCE="$PREV_FAILURE_SINCE"
+else
+  STATE_FAILURE_SINCE="$BUILD_START_UTC"
+fi
+state_write
+
 if ! build_and_verify "$WEBSITE_DIR" "$CONTENT_DIR"; then
   record_failure_and_exit "$CANDIDATE_SHA" "build_and_verify failed for $CANDIDATE_SHA"
 fi
