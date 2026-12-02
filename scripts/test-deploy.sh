@@ -30,7 +30,7 @@ FAIL_COUNT=0
 fail_test() {
   local msg="$1"
   printf '  ASSERTION FAILED: %s\n' "$msg" >&2
-  return 1
+  exit 1
 }
 
 assert_eq() {
@@ -270,11 +270,21 @@ run_deploy() {
 
 run_case() {
   local name="$1"
-  if "$name"; then
+  local rc=0
+  # 不把測試函式放在 if / || 條件中，避免 Bash 抑制 errexit；
+  # 獨立子 shell 啟用 set -euo pipefail，且 fail_test 以 exit 1 立即中止當案。
+  set +e
+  (
+    set -euo pipefail
+    "$name"
+  )
+  rc=$?
+  set -e
+  if [ "$rc" -eq 0 ]; then
     printf 'PASS: %s\n' "$name"
     PASS_COUNT=$(( PASS_COUNT + 1 ))
   else
-    printf 'FAIL: %s\n' "$name" >&2
+    printf 'FAIL: %s (exit=%d)\n' "$name" "$rc" >&2
     FAIL_COUNT=$(( FAIL_COUNT + 1 ))
   fi
 }
