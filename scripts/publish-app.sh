@@ -32,9 +32,10 @@ fi
 readonly WORKSPACE_DIR=/srv/starwoven-workspace
 readonly WEBSITE_DIR=/srv/starwoven-workspace/starwoven-website
 readonly STAGING_SRC=/srv/starwoven-workspace/starwoven-website/.deploy-app
+readonly DEPLOY_VAR_DIR=/var/lib/starwoven-deploy
 readonly APP_DIR=/opt/starwoven-app
 
-for dir in "$WORKSPACE_DIR" "$WEBSITE_DIR" "$STAGING_SRC"; do
+for dir in "$WORKSPACE_DIR" "$WEBSITE_DIR" "$STAGING_SRC" "$DEPLOY_VAR_DIR"; do
   if [ -L "$dir" ] || [ ! -d "$dir" ]; then
     die "required directory missing or is a symlink: $dir"
   fi
@@ -44,8 +45,8 @@ if [ -L "$APP_DIR" ]; then
   die "app directory must not be a symlink: $APP_DIR"
 fi
 
-# 複製 .deploy-app/ 至 root-owned (0700) 不可由 build 修改的暫存快照後再掃描與上架，避免 TOCTOU
-STAGE_DIR="$(mktemp -d /tmp/starwoven-publish-app.XXXXXX)"
+# 複製 .deploy-app/ 至磁碟上的 root-owned (0700) 暫存快照後再掃描與上架，避免 TOCTOU 與 /tmp tmpfs 佔用記憶體
+STAGE_DIR="$(mktemp -d "$DEPLOY_VAR_DIR/.publish-app.XXXXXX")"
 trap 'rm -rf "$STAGE_DIR"' EXIT
 chmod 0700 "$STAGE_DIR"
 

@@ -33,11 +33,12 @@ readonly WEBSITE_DIR=/srv/starwoven-workspace/starwoven-website
 readonly CONTENT_DIR=/srv/starwoven-workspace/starwoven-content
 readonly BLOG_DIR=/srv/starwoven-workspace/starwoven-content/blog
 readonly DIST_DIR=/srv/starwoven-workspace/starwoven-website/dist
+readonly DEPLOY_VAR_DIR=/var/lib/starwoven-deploy
 readonly WEB_ROOT=/var/www/starwoven
 
 id www-data >/dev/null 2>&1 || die "www-data user does not exist"
 
-for dir in "$WORKSPACE_DIR" "$WEBSITE_DIR" "$CONTENT_DIR" "$BLOG_DIR" "$DIST_DIR" "$WEB_ROOT"; do
+for dir in "$WORKSPACE_DIR" "$WEBSITE_DIR" "$CONTENT_DIR" "$BLOG_DIR" "$DIST_DIR" "$DEPLOY_VAR_DIR" "$WEB_ROOT"; do
   if [ -L "$dir" ] || [ ! -d "$dir" ]; then
     die "required directory missing or is a symlink: $dir"
   fi
@@ -54,8 +55,8 @@ if [ "${article_count:-0}" -le 0 ]; then
   die "content repo has 0 blog/**/*.md articles (root README.md is excluded)"
 fi
 
-# 複製 dist/ 至 root-owned (0700) 不可由 build 修改的暫存快照後再做檢查與上架，避免 TOCTOU
-STAGE_DIR="$(mktemp -d /tmp/starwoven-publish-static.XXXXXX)"
+# 複製 dist/ 至磁碟上的 root-owned (0700) 暫存快照後再做檢查與上架，避免 TOCTOU 與 /tmp tmpfs 佔用記憶體
+STAGE_DIR="$(mktemp -d "$DEPLOY_VAR_DIR/.publish-static.XXXXXX")"
 trap 'rm -rf "$STAGE_DIR"' EXIT
 chmod 0700 "$STAGE_DIR"
 

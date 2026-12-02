@@ -47,10 +47,10 @@ ensure_clean_main_repo "$WEBSITE_DIR" "website"
 ensure_clean_main_repo "$CONTENT_DIR" "content"
 
 deploy_log "program-build: pulling website main (--ff-only)"
-git -C "$WEBSITE_DIR" pull --ff-only origin main
+GIT_TERMINAL_PROMPT=0 git -C "$WEBSITE_DIR" pull --ff-only origin main
 
 deploy_log "program-build: pulling content main (--ff-only)"
-git -C "$CONTENT_DIR" pull --ff-only origin main
+GIT_TERMINAL_PROMPT=0 git -C "$CONTENT_DIR" pull --ff-only origin main
 
 WEBSITE_SHA="$(git -C "$WEBSITE_DIR" rev-parse HEAD)"
 CONTENT_SHA="$(git -C "$CONTENT_DIR" rev-parse HEAD)"

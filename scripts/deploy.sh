@@ -171,8 +171,10 @@ record_failure_and_die() {
     CONTENT_SHA="$(runuser -u "$BUILD_USER" -- git -C "$CONTENT_DIR" rev-parse HEAD 2>/dev/null || true)"
   fi
   STATE_LAST_CHECK_AT="$ts"
-  STATE_LAST_BUILD_AT="$ts"
-  [ -n "$BUILD_SECONDS" ] && STATE_LAST_BUILD_SECONDS="$BUILD_SECONDS"
+  if [ -n "$BUILD_SECONDS" ]; then
+    STATE_LAST_BUILD_AT="$ts"
+    STATE_LAST_BUILD_SECONDS="$BUILD_SECONDS"
+  fi
   [ -n "$PEAK_RSS_KIB" ] && STATE_PEAK_RSS_KIB="$PEAK_RSS_KIB"
   [ -n "$ARTICLE_COUNT" ] && STATE_ARTICLE_COUNT="$ARTICLE_COUNT"
   if [ -n "$CONTENT_SHA" ]; then
@@ -209,7 +211,6 @@ systemd-run \
   -p "Environment=STARWOVEN_METRICS_FILE=$METRICS_FILE" \
   -p "MemoryMax=3G" \
   -p "MemorySwapMax=0" \
-  -p "UMask=0027" \
   -- /bin/bash "$PROGRAM_BUILD_SCRIPT" || BUILD_RC=$?
 
 if [ "$BUILD_RC" -ne 0 ]; then

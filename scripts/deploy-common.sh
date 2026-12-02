@@ -138,9 +138,9 @@ run_site_build() {
     local time_tmp
     time_tmp="$(mktemp)"
     if [ -n "${STARWOVEN_CONTENT_DIR:-}" ]; then
-      (cd "$website_dir" && CONTENT_DIR="$CONTENT_DIR" "$GNU_TIME_BIN" -v -o "$time_tmp" npm run build) || build_rc=$?
+      (cd "$website_dir" && LC_MESSAGES=C CONTENT_DIR="$CONTENT_DIR" "$GNU_TIME_BIN" -v -o "$time_tmp" npm run build) || build_rc=$?
     else
-      (cd "$website_dir" && "$GNU_TIME_BIN" -v -o "$time_tmp" npm run build) || build_rc=$?
+      (cd "$website_dir" && LC_MESSAGES=C "$GNU_TIME_BIN" -v -o "$time_tmp" npm run build) || build_rc=$?
     fi
     if [ -f "$time_tmp" ]; then
       local parsed_rss
