@@ -17,7 +17,7 @@ const imgPet = '/assets/services-g-pet-v1.webp';             // 服務-G：毛�
 const imgAngelReiki = '/assets/services-h-angel-reiki-v1.webp';      // 服務-H：天使靈氣手繪插圖
 const imgKundaliniReiki = '/assets/services-i-kundalini-reiki-v1.webp';  // 服務-I：亢達里尼靈氣手繪插圖
 const imgPendulum = '/assets/services-j-pendulum-v1.webp';        // 服務-J：靈擺調頻手繪插圖
-const imgChakra = '';                                              // 服務-K：脈輪檢測（待業主確認後再生成插圖，暫用 SVG 佔位）
+const imgChakra = '/assets/services-k-chakra-v1.webp';        // 服務-K：脈輪檢測手繪插圖
 
 interface PractitionerGroup {
   system?: string;         // 例如：'偉特塔羅'、'托特塔羅'
@@ -188,7 +188,7 @@ const services: ServiceCard[] = [
     ],
   },
   {
-    // 2026-11-17 開發者暫定：價格依擺攤現場定價、老師依關於我們頁白白之專業領域（known-issues 第 21 項）
+    // 價格為開發者暫定（known-issues 第 21 項）；調頻師名單於 2026-12-04 由業主確認
     code: '服務-K',
     title: '脈輪檢測',
     image: imgChakra,
@@ -199,7 +199,7 @@ const services: ServiceCard[] = [
     ],
     roleTitle: '可預約調頻師',
     practitioners: [
-      { names: ['白白'] },
+      { names: ['若然', '皮皮', '達達', '學長', '白白', '古古', '黎夢'] },
     ],
   },
 ];

@@ -165,9 +165,9 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 
 ## 二、【命理服務】(Services / starwovenwrite)
 
-### [服務]-[圖片 A~I]：九大服務項目全彩手繪水彩插圖（A~G 已採用上線；H、I 待生成）
+### [服務]-[圖片 A~K]：11 大服務項目全彩手繪水彩插圖（全部採用上線）
 
-- **版位用途**：命理服務頁面（`/services`）9 大雙欄卡片頂部專屬插圖位置（`w-24 h-24 sm:w-28 sm:h-28` 容器，居中 `object-contain`）
+- **版位用途**：命理服務頁面（`/services`）11 大雙欄卡片頂部專屬插圖位置（`w-24 h-24 sm:w-28 sm:h-28` 容器，居中 `object-contain`）
 - **視覺重點**：溫暖靈性的全彩水彩插畫（Full Color Watercolor Illustration），完美呼應 Canva 原站視覺調性，去背透明 WebP 支援深淺色雙主題自適應。
 - **對應編號與檔案**：
   - `[服務]-[圖片 A]`：塔羅占卜插圖（神秘深紫金邊雙牌、星月與粉晶光芒）(`services-a-tarot-v1.webp`)
@@ -179,7 +179,9 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
   - `[服務]-[圖片 G]`：毛孩溝通插圖（貓咪與小狗心靈對話、光之絲線與水彩星塵光芒）(`services-g-pet-v1.webp`)
   - `[服務]-[圖片 H]`：天使靈氣插圖（半身天使合掌閉眼祈禱、背後光圈與金色星塵）(`services-h-angel-reiki-v1.webp`)
   - `[服務]-[圖片 I]`：亢達里尼靈氣插圖（中軸光柱、薄荷翡翠綠蛇形光帶螺旋上升、頂端淡粉蓮花光芒）(`services-i-kundalini-reiki-v1.webp`)
-- **備註**：A~J 已全部完成生成、高品質去背（Transparent RGBA）與 WebP 最佳化，正式部署於 `public/assets/` 與 `src/pages/services.astro`。
+  - `[服務]-[圖片 J]`：靈擺調頻插圖（紫水晶靈擺、銀色細鏈與淡金擺動光弧）(`services-j-pendulum-v1.webp`)
+  - `[服務]-[圖片 K]`：脈輪檢測插圖（冥想人形中軸七色脈輪、外圈感知光環）(`services-k-chakra-v1.webp`)
+- **備註**：A~K 已全部完成生成、高品質去背（Transparent RGBA）與 WebP 最佳化，正式部署於 `public/assets/` 與 `src/pages/services.astro`。
 
 ---
 
@@ -284,6 +286,48 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
   low quality, blurry, deformed, extra fingers, full hand, two hands, open palms, arm, human figure, face, pocket watch, clock, hypnosis spiral, swirl pattern, multiple pendulums, motion blur trails, rainbow chakra orbs, dark crystal, realistic photo, 3d render, text, watermark, dark background, complex background, diffuse glow fog, heavy bloom, smoke, noise, jpeg artifacts, overexposed, dirty texture, modern tech
   ```
 - **後製參數（預定）**：解析度 1024×1024 / `scripts/process_asset.py` U2Net 自動去背（細鏈與光弧邊緣易被切除，需人工檢視）/ WebP Q85；採用後記錄於「六、生成紀錄」，並將 `services.astro` 之 `imgPendulum` 填入 `/assets/services-j-pendulum-v1.webp`。
+
+---
+
+### [服務]-[圖片 K]：脈輪檢測（Chakra Reading — Seven Energy Centers）
+
+- **狀態**：已採用上架（2026-12-04）。
+- **版位用途**：命理服務頁面（`/services`）服務-K 卡片頂部專屬插圖位置（`services-k-chakra-v1.webp`）；已填入 `services.astro` 之 `imgChakra`。
+- **形象來源**：業主確認插圖可以 AI 生成，未指定畫面；開發者依服務主題與版位限制提出提示詞，業主自候選圖選定 Flux.3 Klein Distilled T2I 生成之 `image_flux3_klein_distilled_t2i_00002_.png`。
+- **開發者設計注意**：
+  1. **主體為單一冥想人形**：正面盤坐、簡化五官與肢體細節，人形佔滿主要畫面，避免縮至 96~112px 後難以辨識。
+  2. **七個脈輪須清楚且數量正確**：沿身體中軸由下至上依序為紅、橙、金黃、綠、天藍、靛藍、紫，七個光點彼此分開，不畫成連續彩虹光柱。
+  3. **以感知光環表達「檢測」**：人形外圍以兩至三道細緻同心光環與少量星點象徵覺察、讀取能量場，不使用醫療掃描、放大鏡或科技儀表意象。
+  4. **與相近服務區隔**：不採服務-E 的雙手捧托光球、服務-I 的蛇形光帶與中軸光柱、服務-J 的靈擺，避免不同卡片看起來像同一服務。
+  5. **深淺色皆可辨識**：人形使用月光藍與淡紫水彩、深靛藍細輪廓；脈輪色彩保持足夠飽和度，外圍光環不擴散成大面積霧光。
+- **色彩規格**：七脈輪紅、橙、金黃、綠、天藍、靛藍、紫；人形以月光藍（`#8FB8E8`）、淡紫羅蘭為主，深靛藍輪廓與少量暖金星點；去背透明 WebP 支援深淺色雙主題自適應。
+- **採用提示詞（Flux.3 Klein Distilled T2I）**：
+  ```text
+  A minimalist hand-drawn watercolor illustration symbolizing chakra reading and gentle energy awareness. A single gender-neutral person sits in a simple front-facing meditation pose, with a large, clear silhouette, a calm minimal face, and simple hands resting on the knees. The figure has a soft moon-blue and lavender watercolor body with clearly visible dark-indigo pencil contours.
+
+  Show exactly seven separate circular chakra orbs. All seven orbs must be visible, clearly separated, and aligned vertically along the center of the body. From top to bottom, their exact positions and colors are:
+  1. Violet at the crown, on the top of the head.
+  2. Indigo on the forehead, between the eyebrows.
+  3. Blue at the throat.
+  4. Green at the center of the chest.
+  5. Golden yellow at the upper abdomen.
+  6. Orange at the lower abdomen.
+  7. Red at the base of the pelvis.
+
+  The violet crown orb and the indigo forehead orb are both mandatory and must remain separate from the blue throat orb. Do not omit or merge any chakra.
+
+  Surround the figure with two or three thin but clearly visible concentric golden aura rings and a few tiny golden stars, suggesting quiet observation of the energy field. Keep all seven colors saturated and readable at small icon size. Delicate watercolor washes, soft bleeding edges, warm celestial spiritual mood, centered composition. Isolated on a pure white background, with no floor, no cast shadow, and no ground plane, suitable for transparent background cutout.
+  ```
+- **ComfyUI / SDXL 標籤式提示詞（備用）**：
+  ```text
+  masterpiece, best quality, minimalist watercolor illustration, chakra reading, gentle energy awareness, single gender-neutral person, seated meditation pose, front view, calm minimal face, soft translucent moon-blue and lavender silhouette, exactly seven clearly separated chakra orbs, straight vertical line along body center, red root chakra, orange sacral chakra, golden yellow solar plexus chakra, green heart chakra, sky blue throat chakra, indigo third eye chakra, violet crown chakra, two or three thin concentric aura rings around figure, few tiny golden stardust sparkles, large simple readable silhouette, delicate dark-indigo pencil contour lines, beautiful watercolor wash texture, gentle bleeding edges, warm celestial aesthetic, centered composition, isolated on pure solid white background, clean edges, flat 2d illustration feel, no text, no watermark
+  ```
+- **負面提示詞（Negative Prompt）**：
+  ```text
+  low quality, blurry, deformed, extra limbs, extra fingers, multiple people, duplicate figure, six chakras, only six orbs, more than seven chakras, fewer than seven chakras, missing crown chakra, missing third eye chakra, missing throat chakra, duplicate chakras, merged chakras, scattered chakras, crown orb at throat, continuous rainbow beam, rainbow pillar, cupped hands, hands channeling energy, energy beams from palms, pendulum, serpent, lotus, realistic human face, realistic photo, 3d render, medical scan, medical symbol, doctor, hospital, magnifying glass, sci-fi HUD, target reticle, modern tech, intricate fingers, floor shadow, cast shadow, ground shadow, text, watermark, dark background, complex background, diffuse glow fog, heavy bloom, smoke, noise, jpeg artifacts, overexposed, dirty texture
+  ```
+- **後製參數**：解析度 1024×1024 / `scripts/process_asset.py` U2Net 自動去背；自動去背會移除淡金光環與星點，故從原圖補回並清理底部陰影 / 透明 RGBA WebP Q85、method=6（153.4 KB）；已記錄於「六、生成紀錄」。
+
 ---
 
 ## 三、【活動與課程】(Courses / starwovenstudy)
@@ -476,6 +520,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 | `服務-H` | 天使靈氣 (v1) | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 暖金髮象牙白袍半身天使合掌祈禱 | 416420314841581 | 採用上架 | 去背（光環內圈清理）+ WebP Q85 | `services-h-angel-reiki-v1.webp` |
 | `服務-I` | 亢達里尼靈氣 (v1) | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 薄荷翡翠綠光蛇盤繞金光柱與粉蓮花 | 202100658325472 | 採用上架 | 去背 + WebP Q85 | `services-i-kundalini-reiki-v1.webp` |
 | `服務-J` | 靈擺調頻 (v1) | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 雙指銀鏈雙尖紫水晶柱與弧形金光 | 44320477463172 | 採用上架 | 去背（弧形金光與星芒補回）+ WebP Q85 | `services-j-pendulum-v1.webp` |
+| `服務-K` | 脈輪檢測 (v1) | 2026-12-04 | ComfyUI (Flux.3 Klein Distilled T2I) | 冥想人形七輪與金色同心光環水彩 | 773207160479962 | 採用上架 | 去背（金色光環與星點補回、陰影清理）+ WebP Q85 | `services-k-chakra-v1.webp` |
 | `關於-A` | 品牌故事氛圍插圖 (v1) | 2026-10-09 | 業主提供 (Canva) | 手繪全彩命理師團隊群像與星光織語 | - | 採用上架 | 轉 WebP Q85 (保留背景) | `about-a-brand-story-v1.webp` |
 | `關於-B` | 若然 創辦人形象照 | 2026-10-02 | 業主實拍 | 創辦人個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-b-founder-yien-v1.webp` |
 | `關於-C` | 皮皮 創辦人形象照 | 2026-10-02 | 業主實拍 | 創辦人個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-c-founder-pipi-v1.webp` |
