@@ -24,16 +24,17 @@ pre-build planning repo and is obsolete.
 
 ## Canonical sources of truth (read these first, in order)
 
-文件一律在 `docs/`；網站程式 repo 自管素材原檔（AI 生成圖、實拍照、海報原檔）在 `design-assets/`，不會上線。
+文件一律在 `docs/`（導覽與歸檔規則見 `docs/README.md`）；網站程式 repo 自管素材原檔（AI 生成圖、實拍照、海報原檔）在 `design-assets/`，不會上線。
 **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（目前為 `../starwoven-content/blog` 部落格文章與圖片）正本在內容 repo，由編輯者負責，不適用以下文案 SSOT 清單。
 
-1. `docs/decisions.md` — 決策紀錄（只記「為什麼」：架構選型、範疇／IA 變更、商業規則、
+1. `docs/README.md` — 文件總入口：各文件一句定位之導覽，與新增／搬移／歸檔文件時須遵守的歸檔規則。
+2. `docs/decisions.md` — 決策紀錄（只記「為什麼」：架構選型、範疇／IA 變更、商業規則、
    決定不做的事；2026-11-12 精簡，編號跳號屬正常）。If any other doc conflicts
    with it on those matters, **this file wins**；價格、人名、連結等現值以
    `docs/content-inventory.md` 與程式碼為準。
-2. `docs/content-inventory.md` — copy/content SSOT for every page (fully
+3. `docs/content-inventory.md` — copy/content SSOT for every page (fully
    populated since DEC-001; never invent copy, names, or prices).
-3. `docs/image-prompts.md` — asset registry（命名代碼）+ generation log.
+4. `docs/image-prompts.md` — asset registry（命名代碼）+ generation log.
 
 衝突判定順序：`docs/decisions.md`（決策與規則）＞ `docs/content-inventory.md`（文案與現值）。
 
