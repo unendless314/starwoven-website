@@ -1,18 +1,18 @@
 # AI 生圖提示詞與素材管理手冊
 
-> 狀態：v0.3（2026-09-22 新增首頁四大核心服務卡片素材提示詞，優化 ComfyUI 流程）  
+> 狀態：v0.4（2026-12-06 同步現行 WebP 命名規範與現行路由現況；命名規則以 `AGENTS.md` 為準）  
 > 用途：統一管理星靈織語專案所有 AI 生成圖片的提示詞、規格要求與產出履歷（符合 Spec 第 8 節授權與人機協作規範）。
 
 ---
 
 ## 命名與歸檔規範（`[分頁]-[圖片 A-Z]`）
 
-為確保多頁面架構下切版、生圖與記錄能精準對應，全站素材一律採用 **`[分頁代碼]-[圖片代碼]-[素材名稱]-v[版本號].png`** 命名：
+為確保多頁面架構下切版、生圖與記錄能精準對應，全站素材一律採用 **`[分頁代碼]-[圖片代碼]-[素材名稱]-v[版本號].webp`** 命名（**唯一例外：社群分享圖（OG）採 `.jpg`**（DEC-091）；以上規則以 `AGENTS.md` 現行規範為準）：
 
-- **分頁代碼**：`home`（首頁）、`about`（關於我們）、`services`（命理服務）、`courses`（活動課程）、`reiki`（靈氣脈輪）、`akashic`（光與阿卡西）、`shop`（星靈選物）、`common`（跨頁共用）。
+- **分頁代碼**：`home`（首頁）、`about`（關於我們）、`services`（命理服務）、`courses`（活動課程）、`common`（跨頁共用）。
 - **圖片代碼**：`a` ~ `z`（依版面由上至下、由主要至次要編排）。
 - **存放路徑**：
-  - 挑選採用的原圖／去背圖 → `design-assets/sd-assets/`（例如：`home-a-tarot-world-v1.png`）
+  - 挑選採用的原圖／去背圖 → `design-assets/sd-assets/`（例如：`home-a-tarot-world-v1.webp`）
   - 淘汰或測試圖 → `design-assets/sd-assets/rejected/`（保留備查）
   - 最終壓縮上站圖檔 → `public/assets/`
 - **生圖模式**：本專案採**人機協作**，由人類操作 ComfyUI（本機 SDXL/Flux）或 OpenAI 雲端生圖，產出後人工檢視、去背定稿。
@@ -403,7 +403,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 
 ### [共用]-[圖片 A]：內頁淺藍水彩雲朵底圖（Watercolor Wash）
 
-- **版位用途**：全站所有內頁（`/services`、`/courses`、`/about`、`/reiki`、`/akashic`、`/shop`）之水彩背景。
+- **版位用途**：全站所有內頁（`/services`、`/courses`、`/about`、`/wishlist`、`/blog`、`/tarot`、`/astro-cards`、`/gacha`）之水彩背景。
 - **提示詞**：
   ```text
   minimal soft watercolor wash texture background, very pale sky blue, light pastel lavender accents and airy white clouds, gentle hand-painted bleeding edges, clean aesthetic, large blank breathing space, high key lighting, calm and healing feeling, abstract, no hard lines, no text, no objects
