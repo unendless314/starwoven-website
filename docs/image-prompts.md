@@ -403,7 +403,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 
 ### [共用]-[圖片 A]：內頁淺藍水彩雲朵底圖（Watercolor Wash）
 
-- **版位用途**：全站所有內頁（`/services`、`/courses`、`/about`、`/wishlist`、`/blog`、`/tarot`、`/astro-cards`、`/gacha`）之水彩背景。
+- **版位用途**：全站所有內頁（`/services`、`/courses`、`/about`）之水彩背景。
 - **提示詞**：
   ```text
   minimal soft watercolor wash texture background, very pale sky blue, light pastel lavender accents and airy white clouds, gentle hand-painted bleeding edges, clean aesthetic, large blank breathing space, high key lighting, calm and healing feeling, abstract, no hard lines, no text, no objects
