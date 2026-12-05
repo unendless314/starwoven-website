@@ -423,9 +423,9 @@ location /api/tarot/ {
 
 ### 3. 部署流程：程式部署固定 orchestrator（正本 `scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`）
 
-流程隨 CMS 第 3 步改為非 root 建置＋root 固定上架副本（🔴 舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得使用，且 root 不得直接執行 repo 腳本或 root `npm`；2026-12-02 已依 `docs/cms-step3-vps-sop.md` 完成切換上線）：
+流程隨 CMS 第 3 步改為非 root 建置＋root 固定上架副本（🔴 舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得使用，且 root 不得直接執行 repo 腳本或 root `npm`；2026-12-02 已依一次性切換 SOP 完成切換上線（切換 SOP 原文見 `git show f782a71:docs/cms-step3-vps-sop.md`；現行部署與權限手冊見 `docs/ops/vps-deploy-runbook.md`））：
 
-1. **前置更新與重裝固定副本**（見 `docs/cms-step3-vps-sop.md` 附錄）：`starwoven-build` 對 `/srv/starwoven-workspace/starwoven-website` 執行 `git pull --ff-only origin main`，再由 `root` 以 `install -o root -g root -m 0755` 重裝三支固定副本（`scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`、`scripts/publish-static.sh` → `/usr/local/sbin/starwoven-publish-static`、`scripts/publish-app.sh` → `/usr/local/sbin/starwoven-publish-app`）並比對 `sha256sum`。
+1. **前置更新與重裝固定副本**（見 `docs/ops/vps-deploy-runbook.md` 附錄 A）：`starwoven-build` 對 `/srv/starwoven-workspace/starwoven-website` 執行 `git pull --ff-only origin main`，再由 `root` 以 `install -o root -g root -m 0755` 重裝三支固定副本（`scripts/deploy.sh` → `/usr/local/sbin/starwoven-program-deploy`、`scripts/publish-static.sh` → `/usr/local/sbin/starwoven-publish-static`、`scripts/publish-app.sh` → `/usr/local/sbin/starwoven-publish-app`）並比對 `sha256sum`。
 2. **取得共用部署鎖**：`root` 無參數執行 `/usr/local/sbin/starwoven-program-deploy`，阻塞取得與內容自動部署共用的 `/var/lib/starwoven-deploy/deploy.lock`（全程持有至重啟、冒煙與狀態寫入結束）。
 3. **非 root 降權建置與 staging**：透過 `systemd-run` 以 `starwoven-build`（`NODE_OPTIONS=--max-old-space-size=2048`、`MemoryMax=3G`、`MemorySwapMax=0`）執行 `scripts/program-build.sh`：拉取 website／content `main`、`npm ci`、內容防呆檢查、`npm run build`、產物結構檢查（`dist/client/{index.html,404.html}`、`dist/server/entry.mjs`、無 symlink），並於 `.deploy-app/` staging 執行 `npm ci --omit=dev`。
 4. **PUBLIC 產物驗收（任何 rsync 前）**：以 `starwoven-build` 執行 `scripts/check-public-env.mjs`，零洩漏驗證三個 `PUBLIC_*_API_URL` 已編入 `dist/client/`；任一失敗即中止且不碰線上。
@@ -441,14 +441,14 @@ location /api/tarot/ {
 - **停用單一功能**：`<PREFIX>_ENABLED=false` → 重啟服務（該功能顯示「暫停中」，其他功能不受影響）。
 - **停用全部 AI 功能**：清空 `AI_API_KEY` → 重啟；或 `systemctl stop starwoven-app`（各 AI 端點回 502 `SERVICE_DOWN`，其餘頁面正常）。
 - **nginx 替換出問題**：還原備份之舊 vhost → `nginx -t` → reload。
-- **首次部署改造切換回滾**（見 `docs/cms-step3-vps-sop.md` 段 E）：切換前由 root 建立一次性 `0700` 備份（完整 `/var/www/starwoven` 含 `.well-known` 與 `/opt/starwoven-app`）。**任何 rsync 開始前失敗不做還原**（現站未動）；僅在 static／app 同步已開始或重啟／冒煙顯示線上異常時，由 root 整套還原 static（排除 `.well-known`）與 app、重啟並重跑冒煙，且 `starwoven-content-deploy.timer` 維持停用（日後須重新執行完整程式部署才能重新啟用 timer）。
+- **首次部署改造切換回滾**（一次性切換 SOP 段 E，原文見 `git show f782a71:docs/cms-step3-vps-sop.md`）：切換前由 root 建立一次性 `0700` 備份（完整 `/var/www/starwoven` 含 `.well-known` 與 `/opt/starwoven-app`）。**任何 rsync 開始前失敗不做還原**（現站未動）；僅在 static／app 同步已開始或重啟／冒煙顯示線上異常時，由 root 整套還原 static（排除 `.well-known`）與 app、重啟並重跑冒煙，且 `starwoven-content-deploy.timer` 維持停用（日後須重新執行完整程式部署才能重新啟用 timer）。
 - **日常程式版本回退**：`git revert` 推上 `main` 後，依第 3 小節標準程式部署流程重跑 `/usr/local/sbin/starwoven-program-deploy`；第一階段之環境變數相容做法見第九節第 4 小節。
 
 ---
 
 ## 九、 第一階段遷移計畫（DEC-079：抽出共用核心，塔羅行為不變）
 
-> **⚠️ 已完成之歷史遷移紀錄（2026-10-27）**：本節僅留存當時 DEC-079 第一階段遷移脈絡供查考，**不可再直接執行本節中的舊部署指令**。現行（CMS 第 3 步已於 2026-12-02 上線）禁止以 root 直接執行 repo 內 `scripts/deploy.sh`，日常程式部署一律改依第八節第 3 小節與 `docs/cms-step3-vps-sop.md`（由 `starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`）。
+> **⚠️ 已完成之歷史遷移紀錄（2026-10-27）**：本節僅留存當時 DEC-079 第一階段遷移脈絡供查考，**不可再直接執行本節中的舊部署指令**。現行（CMS 第 3 步已於 2026-12-02 上線）禁止以 root 直接執行 repo 內 `scripts/deploy.sh`，日常程式部署一律改依第八節第 3 小節與 `docs/ops/vps-deploy-runbook.md`（由 `starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`）。
 
 ### 1. 範圍
 

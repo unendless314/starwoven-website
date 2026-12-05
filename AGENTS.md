@@ -207,7 +207,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
   不放在 VPS 的工具資料夾。跨 repo 一律用相對路徑（如 `../starwoven-content`）。
 - **本機再測後台須知**：`public/admin/config.yml` 正式設定不含 `site_domain: localhost`；日後本機再測 `/admin/index.html` 登入時須暫時加回 `site_domain: localhost`，測後移除（勿留於 commit）。
 - Server IP: `<YOUR_VPS_IP>` · domain `starwoven.xyz`（A records for `@`/`www`）。
-- **VPS 工作區與帳號分工（CMS 第 3 步已於 2026-12-02 切換上線，操作與重建參考 `docs/cms-step3-vps-sop.md`）**：
+- **VPS 工作區與帳號分工（CMS 第 3 步已於 2026-12-02 切換上線，日常操作與權限參考 `docs/ops/vps-deploy-runbook.md`；一次性重建步驟原文見 `git show f782a71:docs/cms-step3-vps-sop.md`）**：
   - 工作區：`/srv/starwoven-workspace/`（`root:starwoven-build` `0750`；舊 `/root` 工作區已移除），其下並排 `starwoven-website/` 與 `starwoven-content/`（由 `starwoven-build` 擁有；`.env` 僅含 `PUBLIC_*`、mode `0600`）。
   - 建置帳號 `starwoven-build`（nologin 系統帳號）：負責 `git`、`npm`、build、`.deploy-app/` staging 與持有內容 repo 唯讀 deploy key；讀不到 `/etc/starwoven/app.env`；sudo 僅限無參數 `/usr/local/sbin/starwoven-publish-static`（`/etc/sudoers.d/starwoven-build`）。
   - 執行期 B 層維持現名（2026-12-02 定案）：靜態站 `/var/www/starwoven`（`www-data`）、AI 後端 `/opt/starwoven-app`（`root:root`、`starwoven` 帳號唯讀可執行）、機密 `/etc/starwoven/app.env`（`root` `700`/`600`）、服務 `starwoven-app`（`systemd/starwoven-app.service`，監聽 `127.0.0.1:4321`，帳號 `starwoven`）。
@@ -221,7 +221,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - HTTPS via `certbot --nginx` / webroot（`/var/www/starwoven`）with auto-renew。
 - ⚠️ 線上抽卡功能（DEC-073）合併後，`dist/` 改為 `client/`＋`server/` 結構，
   **舊指令 `rsync -a --delete dist/ /var/www/starwoven/` 不得再使用**，一律改用
-  固定安裝副本 `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`，完整步驟見 `docs/cms-step3-vps-sop.md`）。
+  固定安裝副本 `/usr/local/sbin/starwoven-program-deploy`（正本 `scripts/deploy.sh`，完整步驟見 `docs/ops/vps-deploy-runbook.md`）。
 
 ## Environment variables (see `.env.example`)
 
