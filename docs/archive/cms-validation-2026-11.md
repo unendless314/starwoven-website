@@ -1,6 +1,6 @@
 # 星靈織語 Starwoven — CMS 技術驗證與選型紀錄（2026-11）
 
-> **用途**：保存 [`cms-plan.md`](cms-plan.md) 各項決定背後的實測證據、被排除方案的詳細比較、已定案事項的沿革。
+> **用途**：保存 [`cms-plan.md`](../cms-plan.md) 各項決定背後的實測證據、被排除方案的詳細比較、已定案事項的沿革。
 > **實作時不必讀**；要追查「當初為什麼這樣決定、根據什麼數據」時才看。本檔只是證據紀錄：規格以 `cms-plan.md` 為準；
 > 架構決策與 `decisions.md`（DEC-092 等）衝突時，以 `decisions.md` 為準。
 > 架構決策：DEC-092。
@@ -197,7 +197,7 @@
 | **T8 登入與既有文章** | 本機 `/admin/index.html` GitHub 登入成功、繁中介面、僅顯示 blog collection；5 篇標題／日期／分類／`./images/` 封面預覽皆正確。 | `progress.md` T8 |
 | **T8 既有文章儲存與 YAML 重排** | `reiki-and-chakras.md` 加 `updatedDate: 2026-12-01` 儲存成功（作者為人類 GitHub 帳號、寫入 content `main`、只改該篇 frontmatter）。Sveltia 存檔會重排 frontmatter（去引號、`tags` 改區塊列表、欄位重排），語意與內文不變；此為 T8 存檔結果，非內容漂移。測試用 `updatedDate` 已於清理時移除。 | content `d45b5c8`、`496f25e` |
 | **T9 新增、空值與插圖路徑** | 新建 `zz-test-1`，選填欄位全空（無 `updatedDate: ''` 等空值）；內文插圖輸出純 Markdown `![](images/test.webp)`（無 `<figure>`、`<a>`、`<img>`、`/media/`）；CMS 寫入的封面與內文路徑皆為 `images/...`（無 `./`）。小觀察：body 開頭多一個空格、內文圖 alt 為空（列教學事項）；摘要（`description`）必填正確。 | content `0324611` |
-| **T9 粗體樣本** | 瀏覽器實測樣本為 `，「**重點文字**」`（`0324611`），dev 頁面正常輸出。規格要求確認之 `**「…」**`（`cms-plan.md:167-170`）未於 Sveltia 重複取樣，由自動化測試 `scripts/test-content-safety.mjs` 覆蓋。 | content `0324611`、website `test:content` |
+| **T9 粗體樣本** | 瀏覽器實測樣本為 `，「**重點文字**」`（`0324611`），dev 頁面正常輸出。規格要求確認之 `**「…」**`（`../cms-plan.md:167-170`）未於 Sveltia 重複取樣，由自動化測試 `scripts/test-content-safety.mjs` 覆蓋。 | content `0324611`、website `test:content` |
 | **一次發布單一 commit** | 新增與編輯發布皆為**單一 commit 同時含文章與圖片**（與 spike 時「先圖後文兩個 commit」不同）。日後部署改造若實作「最新 commit 不到 1 分鐘跳過」，不得假設必有中間圖片 commit。 | content `0324611`、`43cbd63`、`37e7197` |
 | **slug 規則與阻擋** | 初始未設 `slug.pattern` 時，`zz test 2` 被擋，但中文 slug 未被擋（`f7ee5ea` 產出 `blog/測試中文.md`）。於 `config.yml` 補上 `^[a-z0-9]+(?:-[a-z0-9]+)*$` 與繁中提示（`affa193`）後重測：中文、大寫、底線、空格皆被擋；`zz-test-2`（`2d8acea`）發布成功；同名 `zz-test-1` 被擋（錯誤訊息：`"One field has an error"`），無 commit 且未覆蓋原文。 | website `affa193`；content `f7ee5ea`、`2d8acea` |
 | **圖片參數與封面 `accept`** | 設定 `max_file_size: 2000000`（2 MB）、最大寬度 `1920`、WebP `quality: 85`。封面欄位實測 JPG、PNG、WebP 可選取上傳並轉為 `.webp`（設定已含 `.jpeg`／`image/jpeg`，本次未獨立測試 `.jpeg` 檔名樣本）；GIF、SVG 被擋（錯誤訊息原文：`"Unsupported file type…"`）；8.9 MB JPG 被擋（錯誤訊息原文：`"…exceeds the maximum size of 2 MB…"`）。 | website `a9a88a7`、`progress.md` T9 |

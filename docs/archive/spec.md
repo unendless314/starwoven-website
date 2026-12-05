@@ -116,7 +116,7 @@ docs/
 - **網域**：已確定為 `starwoven.xyz`（DNS A record 指向 `<YOUR_VPS_IP>`）
 - **同機現況**：nginx 已在運作，新站以 vhost 加入（`server_name starwoven.xyz www.starwoven.xyz;`），切勿動到現有其他站台設定
 - **HTTPS**：certbot + Let's Encrypt，auto-renew
-- 詳細決策紀錄見 [phase0-answers](phase0-answers.md) 與 [decisions](decisions.md)
+- 詳細決策紀錄見 [phase0-answers](phase0-answers.md) 與 [decisions](../decisions.md)
 
 ## 8. 授權與法律
 

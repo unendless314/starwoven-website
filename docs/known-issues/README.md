@@ -92,7 +92,7 @@
 
 - **狀態**：待確認（商用授權條款尚未確認；2026-12-06 由人類確認網站仍在使用 OpenAI 生成圖）
 - **影響位置**：`docs/image-prompts.md`（服務-G 毛孩溝通、共用-C 404 迷途小星）；對外使用之圖檔位於 `public/assets/`
-- **說明**：本站素材以本機 ComfyUI（Z-Image-Turbo）與業主實拍為主，另有下列 OpenAI 生成之採用品。承接原 Demo 規格書 `docs/spec.md` 第 9 節第 3 項（素材授權）與第 8 節（授權與法律）：
+- **說明**：本站素材以本機 ComfyUI（Z-Image-Turbo）與業主實拍為主，另有下列 OpenAI 生成之採用品。承接原 Demo 規格書 `docs/archive/spec.md` 第 9 節第 3 項（素材授權）與第 8 節（授權與法律）：
   1. 服務-G 毛孩溝通（`services-g-pet-v1.webp`）：OpenAI Playground／DALL·E 3 提示詞（`docs/image-prompts.md` 服務-G）。
   2. 共用-C 404 迷途小星（`common-c-lost-star-v1.webp`）：OpenAI Playground（GPT Image）生成，2026-11-16 採用上架（`docs/image-prompts.md` 共用-C）。
   3. 2026-12-06 由人類確認：網站仍在使用上述 OpenAI 生成圖。

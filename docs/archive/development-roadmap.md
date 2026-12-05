@@ -2,7 +2,7 @@
 
 > 狀態：v0.3（2026-10-06）— **Phase 0–4 已完成、Demo 已交付**；Phase 5 部署配置檔已備妥（`nginx/starwoven.conf`），實際 VPS 部署與 Phase 6 簡報尚未執行（依業主安排）。
 > 後續迭代不再走 Phase 制，統一記錄於 `decisions.md`（DEC-001 起）。
-> 配套文件：[spec.md](spec.md)、[phase0-answers.md](phase0-answers.md)、[image-prompts.md](image-prompts.md)
+> 配套文件：[spec.md](spec.md)、[phase0-answers.md](phase0-answers.md)、[image-prompts.md](../image-prompts.md)
 > ~~專案期限：2026-09-23~~（已達成）。採多 agent 平行開發策略，瓶頸在 review 與溝通效率。
 > 設計給接手的 AI 或開發者依序執行，每個 Phase 完成後建議跑一次檢查點再往下。
 

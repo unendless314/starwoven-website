@@ -33,15 +33,14 @@ pre-build planning repo and is obsolete.
    `docs/content-inventory.md` 與程式碼為準。
 2. `docs/content-inventory.md` — copy/content SSOT for every page (fully
    populated since DEC-001; never invent copy, names, or prices).
-3. `docs/phase0-answers.md` — Phase-0 confirmations（較新的確認優先於 spec）。
-4. `docs/spec.md` — original Demo spec; baseline only, several sections
-   superseded by decisions.
-5. `docs/development-roadmap.md` — phase plan (Phase 0–4 complete; kept for
-   reference).
-6. `docs/image-prompts.md` — asset registry（命名代碼）+ generation log.
+3. `docs/image-prompts.md` — asset registry（命名代碼）+ generation log.
 
-衝突判定順序：`docs/decisions.md`（決策與規則）＞ `docs/content-inventory.md`（文案與現值）＞
-`docs/phase0-answers.md` ＞ `docs/spec.md`。
+衝突判定順序：`docs/decisions.md`（決策與規則）＞ `docs/content-inventory.md`（文案與現值）。
+
+歷史基準文件（原 Demo 規格書 `docs/archive/spec.md`、Phase 0 問答
+`docs/archive/phase0-answers.md`、Phase 規劃 `docs/archive/development-roadmap.md`、
+CMS 技術驗證 `docs/archive/cms-validation-2026-11.md`）已於 2026-12-06 歸檔至
+`docs/archive/`（凍結，僅供追溯參考；索引見 `docs/archive/README.md`）。
 
 ## Current site IA (actual routes)
 
