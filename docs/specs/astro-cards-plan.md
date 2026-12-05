@@ -448,7 +448,7 @@ interface AstroCard {
 
 **C. 線上（部署後）**
 
-10. `deploy.sh` 兩端點冒煙通過，log 無 `AI_API_KEY missing`；VPS `app.env` 已無 `TAROT_AI_`。
+10. 程式部署（`/usr/local/sbin/starwoven-program-deploy`，見 `docs/ops/vps-deploy-runbook.md` 附錄 A）兩端點冒煙通過，log 無 `AI_API_KEY missing`；VPS `app.env` 已無 `TAROT_AI_`（第一階段遷移時已完成，歷史見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 4 小節）。
 11. `/astro-cards` 實際解讀成功；含 `noindex`、未出現在導覽列；GA 事件參數不含問題內容。
 12. 連續請求觸發 `astrocards_api` 之 JSON 429，且同時段塔羅不受該限流影響；超大 body 觸發 JSON 413。
 13. 塔羅線上回歸：單張、三張各成功一次；既有頁面、許願池、`/reiki` 301 正常；回應安全標頭與部署前一致。

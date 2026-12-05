@@ -158,7 +158,7 @@
 | `AI_REASONING_EFFORT` | `low` | 列舉 `none`／`low`／`medium`／`high`／`xhigh`／`max`；`none` 為自訂哨兵值＝不送出 `reasoning_effort`（留空無效，會套用預設） | `TAROT_AI_REASONING_EFFORT` |
 
 - **所有功能共用同一組供應商設定**（同一把金鑰）。某功能確需不同模型時，再為該功能新增選填覆寫變數並另立 DEC；目前不預留。
-- 金鑰選填之理由沿用原規格（DEC-073 第四輪審查）：不讓 AI 功能成為全站 build 之前置條件。缺少時 `config.ts` 首次載入寫入一行錯誤 log：**`AI_API_KEY missing; AI features disabled`**（取代 v0.9 之 `TAROT_AI_API_KEY missing; tarot disabled`；第一階段允許之可觀察差異之一，見第九節第 1 小節），部署腳本與驗收檢查此 log 不存在。
+- 金鑰選填之理由沿用原規格（DEC-073 第四輪審查）：不讓 AI 功能成為全站 build 之前置條件。缺少時 `config.ts` 首次載入寫入一行錯誤 log：**`AI_API_KEY missing; AI features disabled`**（取代 v0.9 之 `TAROT_AI_API_KEY missing; tarot disabled`；第一階段允許之可觀察差異之一，歷史見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 1 小節），部署腳本與驗收檢查此 log 不存在。
 
 #### (2) 各功能（`<PREFIX>_*`，由該功能 `server-config.ts` 唯一讀取）
 
