@@ -59,7 +59,7 @@ POST /api/tarot/reading        api/tarot/reading.ts        on-demand 路由（No
 POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（Node 服務）
 ```
 
-- AI 互動功能共用核心（DEC-079，規格書 `docs/ai-platform-plan.md`）：
+- AI 互動功能共用核心（DEC-079，規格書 `docs/specs/ai-platform-plan.md`）：
   `src/lib/ai/server/`（伺服器專用：`AI_*` 設定、供應商轉接器、`generateText`、標記擷取、
   額度工廠 `createDailyQuota`、輸入守門、端點 HTTP 工具，**不得被前端 import**）＋
   `src/lib/ai/shared/`（前後端共用：共用常數、錯誤碼、安全關懷文案、`postReading`／`trackEvent`）。
@@ -67,14 +67,14 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - 塔羅抽卡程式集中於 `src/lib/tarot/`（`config.ts` 功能常數檔、`copy.ts` 前端文案、
   `cards.ts`／`spreads.ts` 共用資料；`server-config.ts`／`ai.ts`／`prompt.ts` 為伺服器專用，
   **不得被前端 import**）＋`src/scripts/tarot.ts`。
-  規格書：`docs/tarot-plan.md`。牌義與提示詞為佔位內容，待占卜師審定。
+  規格書：`docs/specs/tarot-plan.md`。牌義與提示詞為佔位內容，待占卜師審定。
 - 占星抽卡程式集中於 `src/lib/astro-cards/`（`config.ts`、`copy.ts`、`decks.ts` 前後端共用；
   `server-config.ts`／`ai.ts`／`prompt.ts` 為伺服器專用，**不得被前端 import**）＋`src/scripts/astro-cards.ts`。
-  規格書：`docs/astro-cards-plan.md`（DEC-080）。牌義與提示詞為佔位內容，待占星師審定。
+  規格書：`docs/specs/astro-cards-plan.md`（DEC-080）。牌義與提示詞為佔位內容，待占星師審定。
 - 新增 AI 功能依 `ai-platform-plan.md` 第十節檢查清單；兩功能相似程式各自實作、不互相 import。
 - 星靈扭蛋集中於 `src/pages/gacha.astro`、`src/scripts/gacha.ts` 與 `src/lib/gacha/`；
   以獨立 Google Apps Script＋試算表抽籤（JSONP），不使用 AI／Node API。後端正本為
-  `scripts/gacha-apps-script.gs`，Google 後台設置與 API 合約見 `docs/gacha-plan.md`；
+  `scripts/gacha-apps-script.gs`，Google 後台設置與 API 合約見 `docs/specs/gacha-plan.md`；
   `PUBLIC_GACHA_API_URL` 未設定時為明確標示、無兌換效力的本機 Demo。
 
 - Nav (Navbar.astro): 關於我們 / 命理服務 / 活動與課程 / 課程許願池 / 星靈專欄 / 線上占星 + 「預約諮詢」CTA
@@ -179,7 +179,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
     版面與文案調整、bug 與程式碼審查修復、素材上架、部署與驗收紀錄、文件同步。
     這些寫在 commit message。
   - 每條只寫背景、決策、理由，以十行內為度；不寫改了哪些檔案、驗收過程、
-    審查輪次、上線狀態。細節放對應的 `docs/*-plan.md`。
+    審查輪次、上線狀態。細節放對應的 `docs/specs/*-plan.md`。
   - 既有決策被修改或取代時，**直接改寫原條目**（或刪除），不另附加新條目；
     檔案應反映現行決策，歷史由 git 保存。
   - 待業主確認的事項記在 `docs/known-issues/README.md`，不記在 DEC。
@@ -228,9 +228,9 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - `PUBLIC_GA_ID` — GA4 measurement id（未設定時 fallback 為 `G-27D79HXXF5`）。
 - `PUBLIC_WISHLIST_API_URL` — Apps Script web app URL；unset → 許願池以本機
   demo 模式運行（不發網路請求，票數存 localStorage）。
-- `PUBLIC_BOOTH_API_URL` — 星靈出攤 Apps Script web app URL（`docs/booth-plan.md`）；
+- `PUBLIC_BOOTH_API_URL` — 星靈出攤 Apps Script web app URL（`docs/specs/booth-plan.md`）；
   unset → 首頁出攤區直接顯示提示卡（不發網路請求）。build 時編譯進前端，修改後須重新 build＋部署。
-- `PUBLIC_GACHA_API_URL` — 星靈扭蛋 Apps Script web app URL（`docs/gacha-plan.md`）；
+- `PUBLIC_GACHA_API_URL` — 星靈扭蛋 Apps Script web app URL（`docs/specs/gacha-plan.md`）；
   unset → 明確標示之本機 Demo（結果不具兌換效力、不發網路請求）。build 時編譯進前端，
   修改後須重新 build＋部署。
 - `AI_*` — AI 功能共用之供應商變數（DEC-079；原 `TAROT_AI_*`）、`TAROT_*`／`ASTROCARDS_*` — 塔羅／占星抽卡

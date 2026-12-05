@@ -517,7 +517,7 @@ location /api/tarot/ {
 
 ## 十、 新增 AI 功能檢查清單（第二階段起適用）
 
-1. 規格書 `docs/<feature>-plan.md`（只寫功能專屬內容，共用部分引用本文件）＋ `decisions.md` 新 DEC（含每日總上限核對）。
+1. 規格書 `docs/specs/<feature>-plan.md`（只寫功能專屬內容，共用部分引用本文件）＋ `decisions.md` 新 DEC（含每日總上限核對）。
 2. `src/lib/<feature>/`：`config.ts`（第三節第 3 小節必備常數＋斷言）、`copy.ts`（含完整 `ERROR_MESSAGES`）、內容資料檔；伺服器專用之 `server-config.ts`、`prompt.ts`（含 `OUTPUT_TAGS`）、`ai.ts`（解析＋結構驗證）。
 3. `astro.config.mjs` `env.schema` 新增 `<PREFIX>_ENABLED`／`_DAILY_LIMIT`／`_IP_DAILY_LIMIT`（前綴規則見第三節第 4 小節）；`.env.example` 同步。
 4. `src/pages/api/<feature>/reading.ts`：依第四節第 1 小節順序，使用 `readJsonRequest`、`createDailyQuota`、`callWithReservation`、`logResult`。

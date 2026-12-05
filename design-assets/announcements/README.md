@@ -1,6 +1,6 @@
 # 公告與活動海報封存庫 (Announcements Archive)
 
-> **預定退役**：CMS 第二階段將首頁輪播遷入內容 repo 後，業主改在 CMS 直接上傳海報（原檔留在業主的 Canva），本資料夾屆時封存退役。規劃見 `docs/cms-plan.md`。
+> **預定退役**：CMS 第二階段將首頁輪播遷入內容 repo 後，業主改在 CMS 直接上傳海報（原檔留在業主的 Canva），本資料夾屆時封存退役。規劃見 `docs/specs/cms-plan.md`。
 
 此目錄用於封存從 Canva 或設計軟體匯出之**原始高解析圖檔**（PNG / JPG / PDF），以「年月份（`YYYY-MM`）」為子目錄進行歸檔。
 

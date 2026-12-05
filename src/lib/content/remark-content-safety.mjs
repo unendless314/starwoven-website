@@ -1,4 +1,4 @@
-// 內文安全檢查（CMS 規格書 docs/cms-plan.md 第六節第 2 點、第十三節第 2 點）。
+// 內文安全檢查（CMS 規格書 docs/specs/cms-plan.md 第六節第 2 點、第十三節第 2 點）。
 //
 // 前提：編輯者帳號可能被盜。內文出現下列任一情況即讓建置失敗（不默默刪除），網站維持上一版：
 //   1. 原始 HTML（`<script>`、`<iframe>`、`<strong>` 等一律不放行，不設白名單）
@@ -175,7 +175,7 @@ export function remarkContentSafety({ publicDir }) {
       throw new Error(
         `內文安全檢查未通過：${mdFile ?? '（未知檔案）'}\n` +
           problems.map((p) => `  - ${p}`).join('\n') +
-          '\n（規則見 docs/cms-plan.md 第六節第 2 點）',
+          '\n（規則見 docs/specs/cms-plan.md 第六節第 2 點）',
       );
     }
   };

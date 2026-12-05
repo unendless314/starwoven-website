@@ -2,7 +2,7 @@
 
 > **收錄範圍**：只記「看程式碼與規格書看不出為什麼」的決策——架構選型、範疇與 IA 變更、業主確認的商業規則、明確決定不做的事。內容更新、版面調整、bug 修復、素材上架不記在這裡，交給 commit message。
 >
-> **現值以何為準**：價格、人名、連結、場次等現值以 `docs/content-inventory.md` 與程式碼為準；各功能的細部規格以對應的 `docs/*-plan.md` 為準。本檔只說明「為什麼」。
+> **現值以何為準**：價格、人名、連結、場次等現值以 `docs/content-inventory.md` 與程式碼為準；各功能的細部規格以對應的 `docs/specs/*-plan.md` 為準。本檔只說明「為什麼」。
 >
 > **2026-11-12 精簡**：原 DEC-001～090 的逐條紀錄濃縮為下列 18 條。編號沿用原號、允許跳號。未列出的編號已移除；其他文件或程式註解若引用到已移除的編號，原文可用 `git show b2b0f53:decisions.md` 查閱。
 >
@@ -53,7 +53,7 @@
 ### DEC-083（2026-11-05）星靈扭蛋 `/gacha`
 
 - **構想**：付費客人持抽獎碼抽一項其他服務的短時體驗，目的為交叉銷售。
-- **設計方向**：獨立的 Google Apps Script＋試算表（JSONP，比照許願池），不使用 VPS Node 服務、不使用 AI。規格書 `docs/gacha-plan.md`。
+- **設計方向**：獨立的 Google Apps Script＋試算表（JSONP，比照許願池），不使用 VPS Node 服務、不使用 AI。規格書 `docs/specs/gacha-plan.md`。
 - **開發順序**：業主只提供方向、看成品後才給意見，故待決事項（規格書第十節）先以暫定值實作 MVP Demo，不等業主逐項確認。2026-11-08 曾因業主先調整網站 UI 而暫緩，2026-11-15 恢復。
 - **正式對外開放活動前**必須完成：業主確認待決事項、文案定稿、就活動定性（贈品／贈獎）向法律專業人士或公平會確認。
 
@@ -97,7 +97,7 @@
 - **業主定調**：Apps Script 全量重寫、前端不保留 v1 相容層；計票定位為開課意向的熱度參考，微小誤差可接受。
 - **機制重點**：編號格子制（格子可重用）＋「認名字」（一票綁定編號＋課名，改名即新課、所有人可重新許願）。
 - **現況**：獨立分頁 `/wishlist`；首屏不寫死課程，載入失敗就顯示錯誤，不以過期內容充數。
-- 規格正本為 `docs/course-wishlist-plan.md`。v1 與歷輪審查修復得到的防護（樂觀更新與快照回滾、pending／voted 雙鎖、回應亂序防護）以註解記在 `src/scripts/wishlist.ts`。
+- 規格正本為 `docs/specs/course-wishlist-plan.md`。v1 與歷輪審查修復得到的防護（樂觀更新與快照回滾、pending／voted 雙鎖、回應亂序防護）以註解記在 `src/scripts/wishlist.ts`。
 
 ### DEC-067（2026-10-08）Apps Script 後端一律走 JSONP
 
@@ -129,7 +129,7 @@
 - **AI 供應商**：MiniMax（OpenAI 相容協定、預設 `MiniMax-M3.1-Flash`、`reasoning_effort: low`），不安裝 SDK。保留 `ChatProvider` 介面，日後換供應商原則上只改環境變數。
 - **金鑰**：Demo 期間使用開發者既有的 MiniMax 訂閱金鑰。訂閱方案官方定位為個人開發工具，屬條款灰色地帶，風險由開發者知情接受；訂閱窗口用盡後會續扣帳號內的 Credit packs。有營收後再評估改按量計費（只換金鑰，不改程式）。
 - **金鑰選填**：缺少 `AI_API_KEY` 時功能視同停用，build 不受影響——協作者與 AI 只需 build 靜態站，不應讓金鑰成為全站建置的前置條件。
-- 完整規格：`docs/tarot-plan.md`、`docs/ai-platform-plan.md`。
+- 完整規格：`docs/specs/tarot-plan.md`、`docs/specs/ai-platform-plan.md`。
 
 ### DEC-074（2026-10-21）AI 輸出格式由 JSON 改為標記式
 
@@ -139,7 +139,7 @@
   1. 模型輸出改為標記式，伺服器解析後仍以原本的 JSON 合約回傳前端（API 與前端不變）。訪客提問中的 `<`／`>` 轉為全形，無法偽造標記。
   2. 預設模型維持 Flash：格式修正後兩模型成功率相當，Flash 延遲明顯較低、token 用量約為 M3 的三分之一。日後若改用 M3，須同步調高 `AI_MAX_OUTPUT_TOKENS` 並重新評估逾時。
   3. 不加入自動重試，失敗交由使用者手動重試。
-- 完整數據見 `docs/tarot-plan.md` 第五節。
+- 完整數據見 `docs/specs/tarot-plan.md` 第五節。
 
 ### DEC-079（2026-10-27）抽出 AI 互動功能的伺服器端共用核心
 
@@ -150,7 +150,7 @@
   3. 額度與 nginx 限流各功能分開計算。每日 AI 呼叫的最壞總量為各功能全站上限之和，新增功能時須核對。
   4. 供應商設定改為共用的 `AI_*` 環境變數。功能前綴不得使用 `ASTRO_`（Astro 自身使用）。
   5. nginx 改為逐功能 `location`，未登錄的 `/api/*` 不再轉送 Node。
-- 共用規格書：`docs/ai-platform-plan.md`；新增 AI 功能依其第十節檢查清單。
+- 共用規格書：`docs/specs/ai-platform-plan.md`；新增 AI 功能依其第十節檢查清單。
 
 ### DEC-080（2026-10-27）線上占星抽卡
 
@@ -163,7 +163,7 @@
   5. 模型維持 Flash。實測 `MiniMax-M3` 無英文混入，但線上失敗率約 15%（截斷與逾時）；Flash 偶有英文單字混入，MVP 暫不處理。
 - **佔位內容**：36 張牌義、提示詞與頁面文案皆為佔位，待占星師審定（建議審定人為皮皮，待業主指派）。行星 12 張的組成（十大行星＋南北交點）亦為暫定。
 - **維運須知**：不得回滾至 DEC-079 以前的 commit（VPS `app.env` 已刪除舊的 `TAROT_AI_*` 變數）。
-- 規格書：`docs/astro-cards-plan.md`。
+- 規格書：`docs/specs/astro-cards-plan.md`。
 
 ### DEC-082（2026-11-04）占星抽卡公開，塔羅維持不公開
 
@@ -203,4 +203,4 @@
 - **原則**：發布後直接上線，不設審核；內容正確性由業主方負責。以「編輯者帳號可能被盜」為前提設計：只收 `.md`、內文不得含原始 HTML、表單設定檔放網站 repo、VPS 以唯讀 deploy key 拉取、以非 root 帳號建置。
 - **部署邊界**：內容部署只拉內容 repo、不拉網站 repo、不重啟服務；由 VPS 定時檢查觸發（不用 GitHub Actions，因其設定檔在編輯者可寫的 repo 內）。建置失敗時維持原站。
 - **不做**：同一 repo 以分支隔離內容、前端即時讀取內容、自行開發後台、將星靈扭蛋納入 CMS。
-- 細部規格與分階段遷移見 `docs/cms-plan.md`；驗證證據與選型比較見 `docs/archive/cms-validation-2026-11.md`。
+- 細部規格與分階段遷移見 `docs/specs/cms-plan.md`；驗證證據與選型比較見 `docs/archive/cms-validation-2026-11.md`。

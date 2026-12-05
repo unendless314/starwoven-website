@@ -1,5 +1,5 @@
 // ==========================================
-// AI 供應商轉接器介面（docs/ai-platform-plan.md 第五節第 3 小節）
+// AI 供應商轉接器介面（docs/specs/ai-platform-plan.md 第五節第 3 小節）
 // 新增供應商：實作 ChatProvider 並登錄於 src/lib/ai/server/generate.ts 即可。
 // ==========================================
 
