@@ -1,11 +1,12 @@
 # 星靈織語 Starwoven — AI 互動功能共用基礎設施規格書 v0.5
 
 > **文件狀態**：v0.5 **設計審查通過；第一階段已上線（驗收通過）**（2026-10-27），可進入第二階段（DEC-080）。對應決策 `decisions.md` DEC-079。
+> **現況（2026-12-06 同步）**：第二階段占星抽卡已於 2026-10-28 上線（DEC-080／DEC-082）；VPS 部署已於 2026-12-02 切換為固定副本流程（`starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`），日常部署依 `docs/ops/vps-deploy-runbook.md`。第一階段遷移紀錄（第九節）為一次性過程，已刪除，原文見 `git show 71997e3:docs/ai-platform-plan.md`。
 > **沿革**：v0.1 初稿 → 第一輪設計審查 7 項（P1×1、P2×3、P3×3）全數採納（v0.2）：遷移對照表補上呼叫端 import 規則（`tarot.astro` 之 `CARE_COPY` 等）；端點欄位驗證改為「未知欄位忽略」以維持 v0.9 合約；遷移改稱「新舊變數並存」並明載部署重啟數秒之 502 非零停機；回應標頭要求限定 Node 產生之回應；可觀察差異增列缺金鑰 log 字串；未登錄 `/api/*` 之回應依是否符合靜態副檔名分述；`tarot-plan.md` 殘留之 `/api/` 指引更正。→ 第二輪審查 1 項 P2 採納（v0.3）：呼叫端清單補上檔案內部引用（`tarot/copy.ts` 之 `ErrorCode` 型別、`tarot/config.ts` 之斷言），parity 驗收新增 `astro check` 0 errors（`npm run build` 不做型別檢查）。→ 第三輪審查 1 項 P2 採納（v0.4）：溫度範圍斷言明定為共用函式 `assertAiTemperature`，遷移清單補列 `tarot/config.ts` 之第三個斷言；另逐一盤點 `src/lib/tarot/` 全部 export 與內部引用，補明 `guard.ts` 之 `Reservation` 型別與內部依賴。→ 第四輪審查無新問題，設計審查通過。→ 第一階段實作（v0.5）：依實作補明兩處介面細節——`postReading` 新增第三參數 `isValid`（各功能成功回應結構檢查，原塔羅 `isValidReading` 之呼叫點）、`http.ts` 新增 `errorResponse(code)`（錯誤碼 → `ERROR_STATUS` 之 JSON 回應）；本機 parity 驗收結果見 DEC-079。
 > **定位**：線上塔羅抽卡（`tarot-plan.md`）與後續 AI 互動小遊戲（第一個為占星抽卡，規格另立 `astro-cards-plan.md`）共用之伺服器基礎設施——AI 供應商銜接、參數管理、防濫用與額度、輸入守門、API 慣例、nginx、部署。各功能規格書只寫該功能專屬內容（資料、提示詞、API 欄位、頁面），共用部分一律引用本文件。
 > **來源**：本文件第三、五～八節之內容原屬 `tarot-plan.md` v0.9（已經五輪外部審查與雲端維運 agent 核對），v0.1 搬移時依「多功能共用」改寫；搬移前之審查紀錄保留於 `tarot-plan.md` 沿革摘要與 `decisions.md` DEC-073／DEC-074，本文件不重複。
 > **實作分兩階段**：
-> - **第一階段（DEC-079）**：純重構——將塔羅程式中的共用部分抽出至 `src/lib/ai/`，**塔羅之 API 合約、頁面與行為不變**；部署並驗收後才進入第二階段。遷移計畫見第九節。
+> - **第一階段（DEC-079）**：純重構——將塔羅程式中的共用部分抽出至 `src/lib/ai/`，**塔羅之 API 合約、頁面與行為不變**；部署並驗收後才進入第二階段。遷移計畫（歷史）見 `git show 71997e3:docs/ai-platform-plan.md` 第九節。
 > - **第二階段（DEC-080，另立）**：新增占星抽卡，只新增檔案與設定區塊，不再修改塔羅程式。新增功能檢查清單見第十節。
 
 ---
@@ -57,7 +58,7 @@
 | `src/scripts/<feature>.ts` | 前端 | 各功能頁面互動腳本 |
 
 - `src/lib/ai/shared/` 與各功能之前後端共用檔**不得** import `astro:env/server`、`src/lib/ai/server/` 或任何伺服器模組。
-- 驗收（第九節第 3 小節）以 build 後搜尋前端 bundle 驗證：無金鑰、供應商網域、系統提示詞、自傷關鍵字清單。
+- 驗收以 build 後搜尋前端 bundle 驗證：無金鑰、供應商網域、系統提示詞、自傷關鍵字清單（第一階段之歷史驗收清單見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 3 小節）。
 
 #### `src/lib/ai/server/` 模組
 
@@ -198,7 +199,7 @@
 | 版本控制 | `.env.example` | 全部變數名稱＋非機密範例值 | 人工參考 |
 
 - VPS 不需要 `PUBLIC_*`（build 時已內嵌）；任何環境變數檔不得放入 `/var/www/starwoven` 或 `/opt/starwoven-app/dist/`。
-- 不在 schema 內的變數（例如遷移期間殘留之舊名 `TAROT_AI_*`）Astro 不讀取、不驗證，殘留無害（第九節第 4 小節利用此性質做新舊變數並存之遷移）。
+- 不在 schema 內的變數（例如遷移期間殘留之舊名 `TAROT_AI_*`）Astro 不讀取、不驗證，殘留無害（第一階段曾利用此性質做新舊變數並存之遷移，歷史見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 4 小節）。
 
 ---
 
@@ -442,76 +443,13 @@ location /api/tarot/ {
 - **停用全部 AI 功能**：清空 `AI_API_KEY` → 重啟；或 `systemctl stop starwoven-app`（各 AI 端點回 502 `SERVICE_DOWN`，其餘頁面正常）。
 - **nginx 替換出問題**：還原備份之舊 vhost → `nginx -t` → reload。
 - **首次部署改造切換回滾**（一次性切換 SOP 段 E，原文見 `git show f782a71:docs/cms-step3-vps-sop.md`）：切換前由 root 建立一次性 `0700` 備份（完整 `/var/www/starwoven` 含 `.well-known` 與 `/opt/starwoven-app`）。**任何 rsync 開始前失敗不做還原**（現站未動）；僅在 static／app 同步已開始或重啟／冒煙顯示線上異常時，由 root 整套還原 static（排除 `.well-known`）與 app、重啟並重跑冒煙，且 `starwoven-content-deploy.timer` 維持停用（日後須重新執行完整程式部署才能重新啟用 timer）。
-- **日常程式版本回退**：`git revert` 推上 `main` 後，依第 3 小節標準程式部署流程重跑 `/usr/local/sbin/starwoven-program-deploy`；第一階段之環境變數相容做法見第九節第 4 小節。
+- **日常程式版本回退**：`git revert` 推上 `main` 後，依第 3 小節標準程式部署流程重跑 `/usr/local/sbin/starwoven-program-deploy`；第一階段之環境變數相容歷史見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 4 小節。
 
 ---
 
-## 九、 第一階段遷移計畫（DEC-079：抽出共用核心，塔羅行為不變）
+## 九、 第一階段遷移計畫（DEC-079：抽出共用核心，塔羅行為不變）（已移除，原文見 git show 71997e3:docs/ai-platform-plan.md）
 
-> **⚠️ 已完成之歷史遷移紀錄（2026-10-27）**：本節僅留存當時 DEC-079 第一階段遷移脈絡供查考，**不可再直接執行本節中的舊部署指令**。現行（CMS 第 3 步已於 2026-12-02 上線）禁止以 root 直接執行 repo 內 `scripts/deploy.sh`，日常程式部署一律改依第八節第 3 小節與 `docs/ops/vps-deploy-runbook.md`（由 `starwoven-build` 拉取、root 重裝固定副本後執行 `/usr/local/sbin/starwoven-program-deploy`）。
-
-### 1. 範圍
-
-- **做**：將塔羅程式之共用部分搬至 `src/lib/ai/`；環境變數 `TAROT_AI_*` 改名 `AI_*`；nginx `location /api/` 改為 `location /api/tarot/`、named location 改名；`deploy.sh` 冒煙請求改為端點陣列、log 檢查字串更新；log 新增 `feature` 欄位；同步更新 `AGENTS.md`、`.env.example`、`tarot-plan.md`。
-- **允許之可觀察差異（僅以下三項，其餘一律與 v0.9 相同）**：① log 新增 `feature` 欄位；② 缺金鑰之錯誤 log 字串由 `TAROT_AI_API_KEY missing; tarot disabled` 改為 `AI_API_KEY missing; AI features disabled`（`deploy.sh` 檢查字串同步更新）；③ 未登錄之 `/api/*` 不再轉送 Node（回應依路徑分述見第八節第 2 小節）。
-- **不做**：任何占星功能程式碼；塔羅 API 合約、錯誤碼、頁面 HTML 結構、文案、動畫、GA 事件之任何變更；systemd unit 行為變更（僅可更新註解）。
-
-### 2. 檔案對照（v0.9 → 第一階段）
-
-| v0.9 位置 | 第一階段位置 | 變更 |
-| :--- | :--- | :--- |
-| `src/lib/tarot/providers/types.ts` | `src/lib/ai/server/providers/types.ts` | 搬移，內容不變 |
-| `src/lib/tarot/providers/openai-compatible.ts` | `src/lib/ai/server/providers/openai-compatible.ts` | 搬移，內容不變 |
-| `src/lib/tarot/server-config.ts` | `src/lib/ai/server/config.ts`（`AI_*`）＋ `src/lib/tarot/server-config.ts`（`TAROT_ENABLED`、上限） | 拆分；錯誤 log 字串改為 `AI_API_KEY missing; AI features disabled` |
-| `src/lib/tarot/ai.ts` 之 `getProvider`＋逾時 | `src/lib/ai/server/generate.ts`（`generateText`） | 抽出 |
-| `src/lib/tarot/ai.ts` 之 `parseTaggedReading`／`validateReading`／`generateReading` | 留在 `src/lib/tarot/ai.ts` | 改用 `generateText` 與 `tagged.ts` 工具；驗證規則不變 |
-| `src/lib/tarot/guard.ts` 之 `normalizeQuestion`、自傷關鍵字 | `src/lib/ai/server/guard.ts` | `normalizeQuestion` 改為接收 `maxChars` 參數 |
-| `src/lib/tarot/guard.ts` 之額度計數（含 `Reservation` 型別）、`hashIp` | `src/lib/ai/server/quota.ts`（`createDailyQuota` 工廠） | 塔羅端點於模組層建立一份；原內部引用之 `TIMEZONE` 改自共用 config、`cfg.dailyLimit`／`cfg.ipDailyLimit` 改由工廠參數傳入 |
-| `src/pages/api/tarot/reading.ts` 之 `json`／`log`／請求檢查／錯誤釋放 | `src/lib/ai/server/http.ts` | 端點保留塔羅專屬步驟（牌陣驗證、抽牌、組回應） |
-| `src/lib/tarot/config.ts` 之逾時、body 上限、時區、Origin | `src/lib/ai/shared/config.ts` | 其餘常數留在塔羅 |
-| `src/lib/tarot/copy.ts` 之 `ErrorCode`／`isErrorCode` | `src/lib/ai/shared/errors.ts`（另新增 `ERROR_STATUS`，取代端點內之 `STATUS`） | 錯誤訊息對照 `ERROR_MESSAGES` 留在塔羅 |
-| `src/lib/tarot/copy.ts` 之 `CARE_COPY` | `src/lib/ai/shared/care.ts` | 內容不變 |
-| `src/scripts/tarot.ts` 之 fetch＋錯誤降級、`track` | `src/lib/ai/shared/client.ts`（`postReading`、`trackEvent`） | 判斷規則不變 |
-| `astro.config.mjs` `env.schema` | 同檔 | `TAROT_AI_*` → `AI_*`；變數型別、預設值、選填規則不變 |
-
-- **呼叫端同步改 import，舊檔不留 re-export**：搬移之符號自舊檔移除，所有呼叫端（含原檔案內部之引用）改由新位置 import，避免兩條 import 路徑並存。`src/lib/tarot/guard.ts` 內容全數搬出，檔案刪除。現行呼叫端（2026-10-27 盤點）：
-
-| 呼叫端 | 受影響之 import |
-| :--- | :--- |
-| `src/lib/tarot/copy.ts`（內部引用） | `ErrorCode`：`ERROR_MESSAGES: Record<ErrorCode, …>` 須改 `import type { ErrorCode }` 自 `src/lib/ai/shared/errors.ts` |
-| `src/lib/tarot/config.ts`（內部引用） | `REQUEST_BODY_MAX_BYTES`：`QUESTION_MAX_CHARS` 斷言（第三節第 3 小節）改自 `src/lib/ai/shared/config.ts` import；`CLIENT_REQUEST_TIMEOUT_MS > SERVER_AI_TIMEOUT_MS` 斷言隨常數移至共用檔（第三節第 2 小節）；`AI_TEMPERATURE` 之內嵌範圍判斷刪除，改 import 並呼叫 `assertAiTemperature(AI_TEMPERATURE, 'tarot')`（現行三個斷言於重構後：共用檔 1 個、塔羅 2 個） |
-| `src/pages/tarot.astro` | `CARE_COPY`（頁面內 4 處使用，改自 `src/lib/ai/shared/care.ts`） |
-| `src/scripts/tarot.ts` | `CLIENT_REQUEST_TIMEOUT_MS`、`isErrorCode`、`ErrorCode`（改用 `postReading` 後依實際需要 import） |
-| `src/pages/api/tarot/reading.ts` | `ALLOWED_ORIGINS`、`DEV_ORIGIN`、`REQUEST_BODY_MAX_BYTES`、`ErrorCode`、`hashIp`、`isSelfHarmQuestion`、`normalizeQuestion`、`reserveQuota`、`ProviderError`（多數改由 `http.ts`／`quota.ts` 間接使用） |
-| `src/lib/tarot/ai.ts` | `SERVER_AI_TIMEOUT_MS`、`createOpenAICompatibleProvider`、`ProviderError`、`ChatProvider`（改用 `generateText`） |
-
-- `npm run build` 不做型別檢查：漏改之型別引用（舊 `import type` 或漏加之新 `import type`）於建置時被抹除，build 仍會通過——以第 3 小節第 1 項之 `astro check` 與第 6 項之全文搜尋確認。
-
-### 3. 行為不變之驗收（parity）
-
-1. `npm run build` 通過；在無 `.env` 之乾淨 clone 亦可通過。`astro check` 0 errors（沿用 DEC-073 做法：`npm install --no-save @astrojs/check typescript` 臨時安裝，不寫入 `package.json`）。`dist/client/` 頁面清單與重構前相同（12 頁）；除 `/tarot` 外各頁 HTML 與重構前一致（忽略 `/_astro/` 雜湊檔名），`/tarot` HTML 除腳本雜湊外一致。
-2. 前端 bundle（`dist/client/_astro/`）搜尋不到：金鑰、`api.minimax.io`、`chat/completions`、系統提示詞片段、自傷關鍵字（例：「割腕」）。`dist/server/` 搜尋不到金鑰與環境變數調整值。
-3. 本機 `npm run dev`：單張、三張牌陣完整流程各一次；深淺模式各一次。
-4. 錯誤路徑逐一實測，回應 body 與 HTTP 狀態與重構前相同：超長問題 400、錯誤 Origin 403、非 JSON Content-Type 400、超大 body 413、`TAROT_ENABLED=false` 503 `DISABLED`、`AI_API_KEY` 留空 503 `DISABLED`（並出現新 log 字串）、每日上限暫調為 2 驗證 `DAILY_LIMIT`、自傷測試句回 `care`、極短逾時模擬 `AI_FAILED`（IP 額度釋放、全站不釋放）、模擬供應商 429 回 `AI_BUSY`（兩者皆釋放）。
-5. log 抽查：含 `feature` 欄位；無問題原文、無解讀、無完整 IP。
-6. 程式碼搜尋：除 `decisions.md`、規格書沿革外，搜尋不到 `TAROT_AI_`；`src/lib/ai/shared/` 與前後端共用檔中搜尋不到 `astro:env/server`、`src/lib/ai/server` 之 import；搜尋不到自 `lib/tarot/` import 已搬移之符號（含 `import type`）、搜尋不到 `lib/tarot/guard`、`lib/tarot/providers`。
-7. 線上（部署後）：`deploy.sh` 冒煙通過且無 `AI_API_KEY missing`；兩種牌陣實際解讀成功；連續請求觸發 nginx JSON 429、超大 body 觸發 JSON 413、`systemctl stop` 時回 JSON 502 `SERVICE_DOWN`（其他頁面正常）；`/api/unknown` 不再轉送 Node（當時 GET 回首頁 fallback、POST 回 nginx 405；2026-11-14 起皆回 404）、`/api/unknown.js` 回 404；送出含未知欄位之請求（如 `{"spread":"single","question":"","debug":true}`）與重構前同樣成功；既有頁面、許願池、`/reiki` 301 正常；回應安全標頭與替換前一致。
-
-### 4. 環境變數遷移順序（新舊並存）
-
-利用「schema 以外之變數不被讀取」之性質，新舊名稱可並存：
-
-1. **部署前**：於 VPS `app.env` **新增** `AI_API_KEY` 等 `AI_*` 變數（值同舊 `TAROT_AI_*`），**保留**舊變數。舊程式不讀新變數，線上無影響。
-2. 部署第一階段（歷史指令：`git pull` → `deploy.sh` → 替換 nginx vhost；**不可再執行，現行部署見第八節第 3 小節**）。新程式只讀 `AI_*`。
-3. 驗收通過、穩定運行後，於第二階段部署時刪除 `app.env` 中之舊 `TAROT_AI_*`。
-- 回滾：第一階段期間舊變數仍在，`git revert` 後直接重新部署即可，不需編輯 `app.env`。
-- ⚠️ 新舊並存解決的是**設定相容**：部署與回滾都不需要和程式同步編輯 `app.env`。它**不是 API 零停機**：`deploy.sh` 執行 `systemctl restart` 的數秒內，AI 端點回 nginx JSON 502 `SERVICE_DOWN`、前端顯示通用錯誤，靜態頁面不受影響。這與 v0.9 起每次部署相同；引流小遊戲可接受，不另做 graceful／rolling restart。
-- 本機 `.env` 同步改名（開發者自行處理）。
-
-### 5. 部署順序（歷史紀錄，不可再直接執行；現行部署見第八節第 3 小節）
-
-⓪ 備份現行 vhost（`sites-available/starwoven.bak-YYYYMMDD`）→ ① `app.env` 新增 `AI_*`（第 4 小節）→ ② `git pull`＋`scripts/deploy.sh`（歷史指令） → ③ 替換 nginx vhost → `nginx -t` → reload → ④ 線上驗收（第 3 小節第 7 項）。
-- ② 與 ③ 之間 nginx 仍為舊 `location /api/`，可正常轉送 `/api/tarot/reading`；除 ② 服務重啟之數秒（第 4 小節）外無其他中斷。
+> **已移除**：本節為 DEC-079 第一階段一次性遷移計畫（範圍、檔案對照、parity 驗收、環境變數遷移順序與當時部署指令）之歷史紀錄，正文已刪除；原文見 `git show 71997e3:docs/ai-platform-plan.md` 第九節。
 
 ---
 
@@ -524,20 +462,18 @@ location /api/tarot/ {
 5. 頁面 `src/pages/<feature>.astro`＋ `src/scripts/<feature>.ts`：`noindex`（評估期間）、不加入導覽列（待業主決定）、深淺雙模式、`prefers-reduced-motion`、鍵盤操作、`aria-live`、安全關懷區塊、LINE 導流、GA 事件（前綴 `<feature>_`，不含問題內容）。
 6. `nginx/starwoven.conf`：頂層 `limit_req_zone … zone=<feature>_api`＋ 443 內 `location /api/<feature>/`（第八節第 2 小節範本）。
 7. `scripts/deploy.sh`：`SMOKE_PATHS` 加入新端點。
-8. 驗收：本文件第九節第 3 小節之第 1～2、5～6 項，加上該功能規格書之功能驗收；部署時 VPS `app.env` 加入新功能變數（未設定則套用 schema 預設值）。
+8. 驗收（共用基礎設施部分，以下四項為現行必做，可獨立執行）：
+   ① `npm run build` 通過（含無 `.env` 之乾淨 clone），且 `npm run check` 0 errors；
+   ② 前端 bundle 搜尋不到金鑰、供應商網址、系統提示詞與自傷關鍵字，`dist/server/` 搜尋不到金鑰；
+   ③ log 抽查含 `feature` 欄位，且無問題原文、無解讀、無完整 IP；
+   ④ `src/lib/ai/shared/` 與前後端共用檔搜尋不到 `astro:env/server`、`src/lib/ai/server` 之 import。
+
+   另加該功能規格書之功能驗收；部署時 VPS `app.env` 加入新功能變數（未設定則套用 schema 預設值）。
+   （第一階段完整 parity 歷史清單見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 3 小節。）
 9. `AGENTS.md`：路由表、環境變數段落、共用表面說明。
 
 ---
 
-## 十一、 給設計審查者的重點（Review Checklist）
+## 十一、 給設計審查者的重點（Review Checklist）（已移除，原文見 git show 71997e3:docs/ai-platform-plan.md）
 
-請先閱讀 `AGENTS.md`、`decisions.md`（DEC-073、DEC-074、DEC-079）、`tarot-plan.md` v1.0，以及現行程式 `src/lib/tarot/`、`src/pages/api/tarot/reading.ts`、`src/scripts/tarot.ts`、`nginx/starwoven.conf`、`scripts/deploy.sh`、`astro.config.mjs`。
-
-1. **共用界線**：`src/lib/ai/` 之內容是否確為各功能逐行相同之邏輯；是否有不該共用而被抽出、或應共用卻留在功能層的項目；有無過度抽象。
-2. **import 隔離**：以目錄劃分 `server/`／`shared/` 是否足以防止伺服器內容進入前端 bundle；驗收搜尋項目是否足夠。
-3. **行為不變**：第九節第 2 小節對照表是否完整；第 3 小節 parity 驗收能否偵測重構造成之行為差異（特別是請求檢查順序、額度釋放規則、錯誤降級規則）。
-4. **額度與限流分開**：各功能各一份計數、各一個 nginx zone 之設計；總量核對方式是否足以保護開發者訂閱額度。
-5. **環境變數**：`TAROT_AI_*` → `AI_*` 改名之必要性與新舊並存遷移順序；功能前綴規則（特別是避開 `ASTRO_`）。
-6. **nginx**：移除泛用 `location /api/` 之影響；named location 共用；跨層約束改為「每個 AI location」之表述。
-7. **部署**：冒煙端點陣列與 nginx location 清單之一致性維護方式；第一階段部署順序與回滾。
-8. **範疇**：第一階段是否有應延至第二階段的項目，或遺漏之必要項目。
+> **已移除**：本節為設計審查過程紀錄（審查往返與審查者重點），正文已刪除；原文見 `git show 71997e3:docs/ai-platform-plan.md` 第十一節。

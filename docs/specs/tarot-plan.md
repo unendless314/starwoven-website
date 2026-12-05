@@ -119,7 +119,7 @@
 | `TAROT_DAILY_LIMIT` | `300` | 本功能每日全站上限 |
 | `TAROT_IP_DAILY_LIMIT` | `10` | 本功能每 IP 每日上限 |
 
-- 供應商、端點、模型、金鑰、推理強度改為共用變數 `AI_PROVIDER`／`AI_BASE_URL`／`AI_MODEL`／`AI_API_KEY`／`AI_REASONING_EFFORT`（v0.9 為 `TAROT_AI_*`，型別與預設值不變）；VPS 新舊變數並存之遷移順序見 `ai-platform-plan.md` 第九節第 4 小節。
+- 供應商、端點、模型、金鑰、推理強度改為共用變數 `AI_PROVIDER`／`AI_BASE_URL`／`AI_MODEL`／`AI_API_KEY`／`AI_REASONING_EFFORT`（v0.9 為 `TAROT_AI_*`，型別與預設值不變）；VPS 新舊變數並存之遷移已完成，歷史遷移順序見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 4 小節。
 - 唯一清單仍為 `astro.config.mjs` 的 `env.schema`；本功能變數只由 `src/lib/tarot/server-config.ts` 讀取。
 
 ---
@@ -345,7 +345,7 @@
 
 ## 九、 驗收標準
 
-> v1.0 起，基礎設施、部署與 parity 驗收見 `ai-platform-plan.md` 第九節第 3 小節（第一階段）與第十節第 8 項（日後變更）；本節只列塔羅功能本身之驗收。v0.9 之第 2、6～9 項已併入共用驗收。
+> v1.0 起，基礎設施、部署與日後變更驗收見 `ai-platform-plan.md` 第十節第 8 項（第一階段 parity 歷史紀錄見 `git show 71997e3:docs/ai-platform-plan.md` 第九節第 3 小節）；本節只列塔羅功能本身之驗收。v0.9 之第 2、6～9 項已併入共用驗收。
 
 1. `npm run build` 通過；`/tarot` 為預先產生之靜態頁。
 2. 本機 `npm run dev` 下兩種牌陣皆可完成完整流程（洗牌 → 選牌 → 等待 → 依序翻牌 → 逐段淡入解讀 → 導流 CTA → 再抽一次）；深淺模式、手機（iOS Safari、Android Chrome）、桌面各實測一次。
@@ -369,13 +369,6 @@
 
 ---
 
-## 十一、 給設計審查者的重點（Review Checklist）
+## 十一、 給設計審查者的重點（Review Checklist）（已移除，原文見 git show 71997e3:docs/tarot-plan.md）
 
-> v0.9 以前之審查重點（架構、金鑰安全、API 合約、防濫用、提示詞安全、隱私、nginx、回滾、AI 供應商、參數管理）已於五輪審查通過；其中共用基礎設施部分自 v1.0 起改由 `ai-platform-plan.md` 第十一節審查。
-
-v1.0（DEC-079 第一階段）請先閱讀 `ai-platform-plan.md`，再就下列面向審查本文件：
-
-1. **搬移完整性**：v0.9 之第三節第 3 小節、第五節第 3～5 小節、第八節移至 `ai-platform-plan.md` 後，原有決定（含歷次審查採納之修正）是否無遺漏、無語意改變。
-2. **塔羅專屬內容之邊界**：留在本文件與 `src/lib/tarot/` 之項目（牌陣、牌義、提示詞、結構驗證、溫度與輸出長度、前端頁面）是否確屬塔羅專屬。
-3. **API 合約不變**：第四節之請求、成功回應、錯誤碼與前端顯示是否與 v0.9 完全一致。
-4. **驗收**：第九節是否足以確認重構後塔羅行為與 v0.9 相同（與 `ai-platform-plan.md` 第九節第 3 小節併用）。
+> **已移除**：本節為設計審查過程紀錄（審查往返與審查者重點），正文已刪除；原文見 `git show 71997e3:docs/tarot-plan.md` 第十一節。

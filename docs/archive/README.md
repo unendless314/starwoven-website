@@ -21,3 +21,4 @@
 | [`development-roadmap.md`](development-roadmap.md) | Phase 0～4 規劃（各階段皆已完成，歷史由 git 保存） | 2026-12-06 |
 | [`phase0-answers.md`](phase0-answers.md) | Phase 0 問答紀錄（結論已寫入 `decisions.md`） | 2026-12-06 |
 | [`cms-validation-2026-11.md`](cms-validation-2026-11.md) | CMS 選型之一次性技術驗證證據（規格以 CMS 規格書為準） | 2026-12-06 |
+| [`gacha-plan-rejected-options.md`](gacha-plan-rejected-options.md) | 星靈扭蛋「已評估、暫不採用之方案」（原 `docs/specs/gacha-plan.md` 第九節；供日後有人重提同一方案時查考） | 2026-12-06 |

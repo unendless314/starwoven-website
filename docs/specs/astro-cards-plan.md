@@ -421,17 +421,17 @@ interface AstroCard {
 
 ### 部署順序
 
-⓪ 備份現行 vhost（`sites-available/starwoven.bak-YYYYMMDD`）→ ① 編輯 VPS `app.env`：**刪除舊 `TAROT_AI_*`**（DEC-079 待辦；第一階段已穩定運行，新程式只讀 `AI_*`）、視需要新增 `ASTROCARDS_*` → ② `git pull`＋`scripts/deploy.sh`（冒煙請求直連 `127.0.0.1:4321`，兩端點皆須 400）→ ③ 替換 nginx vhost → `nginx -t` → reload → ④ 線上驗收（第九節）。
+現行部署流程（2026-12-02 起）：由 `starwoven-build` 拉取 `starwoven-website` `main`、root 重裝三支固定副本，再執行無參數 `/usr/local/sbin/starwoven-program-deploy`（阻塞取鎖 → 降權建置與 staging → 產物驗收 → 固定上架 → 重啟與冒煙，冒煙請求直連 `127.0.0.1:4321`，兩端點皆須 400）。完整步驟、權限表與異常處理見 `docs/ops/vps-deploy-runbook.md` 附錄 A；**不得再以 root 直接執行 repo 內 `scripts/deploy.sh`**。
 
-- ② 與 ③ 之間 `/api/astro-cards/` 尚未登錄於 nginx（POST 回 nginx 405 HTML → 前端顯示通用錯誤）；`/astro-cards` 頁面未公開連結，數分鐘內影響可忽略。塔羅不受影響。
+- 本功能於 `app.env` 之變數為 `ASTROCARDS_ENABLED`、`ASTROCARDS_DAILY_LIMIT`、`ASTROCARDS_IP_DAILY_LIMIT`（未設定則套用預設）。
 - **只停用占星抽卡**：`ASTROCARDS_ENABLED=false` → 重啟服務（前端顯示「占星抽卡暫停中」，塔羅不受影響）。
-- **回滾**：`git revert` → `deploy.sh`；nginx 還原備份。舊 `TAROT_AI_*` 已刪除不影響回滾（回滾目標仍為第一階段以後之程式，只讀 `AI_*`）；⚠️ 不得回滾至 DEC-079 以前之 commit（需舊變數）。
+- **回滾**：`git revert` 推上 `main` 後依 `docs/ops/vps-deploy-runbook.md` 附錄 A 重跑 `/usr/local/sbin/starwoven-program-deploy`；nginx 設定有變時還原備份。⚠️ 不得回滾至 DEC-079 以前之 commit（該版程式只讀舊 `TAROT_AI_*` 變數）。
 
 ---
 
 ## 九、 驗收標準
 
-**A. 共用基礎設施（`ai-platform-plan.md` 第十節第 8 項：第九節第 3 小節之第 1～2、5～6 項）**
+**A. 共用基礎設施（`ai-platform-plan.md` 第十節第 8 項）**
 
 1. `npm run build` 通過（含無 `.env` 之乾淨 clone）；`astro check` 0 errors；`dist/client/` 新增 `/astro-cards` 共 13 頁，**其餘 12 頁 HTML 與本功能實作前一致**（忽略 `/_astro/` 雜湊）。
 2. 前端 bundle 搜尋不到：金鑰、`api.minimax.io`、`chat/completions`、兩功能之系統提示詞片段、自傷關鍵字。
@@ -486,14 +486,6 @@ interface AstroCard {
 
 ---
 
-## 十二、 給設計審查者的重點（Review Checklist）
+## 十二、 給設計審查者的重點（Review Checklist）（已移除，原文見 git show 71997e3:docs/astro-cards-plan.md）
 
-請先閱讀 `AGENTS.md`、`decisions.md`（DEC-073、DEC-074、DEC-079）、`ai-platform-plan.md` v0.5、`tarot-plan.md` v1.0，以及現行 `src/lib/ai/`、`src/lib/tarot/`、`src/pages/api/tarot/reading.ts`、`scripts/deploy.sh`、`nginx/starwoven.conf`。
-
-1. **只新增、不改共用**：現行 `src/lib/ai/` 之 API（`readJsonRequest`、`createDailyQuota`、`callWithReservation`、`logResult`、`generateText`、`extractTagged`、`postReading`）是否足以實作本功能而無須修改；若有不足是否已在本文件識別。
-2. **API 合約**：只有單一合法值之必填 `spread` 之理由（冒煙請求不碰 AI、日後擴充）是否成立、是否有更好做法；成功回應形狀與 `isValid` 檢查是否完整。
-3. **提示詞與內容安全**：占星專屬禁止事項（恐嚇性說法、出生資料）是否足夠；具名標記之選擇。
-4. **額度與總量**：600 次／日之核對（開發者已確認額度充裕）；兩功能額度與 nginx 限流確實互不影響之驗收是否足夠。
-5. **部署順序**：同次部署刪除舊 `TAROT_AI_*` 之風險與回滾限制；② 與 ③ 之間之暫態。
-6. **前端**：一次展開一疊之互動、符號 emoji 化之處理、無障礙要求是否足夠。
-7. **範疇**：是否有應延後或遺漏之項目。
+> **已移除**：本節為設計審查過程紀錄（審查往返與審查者重點），正文已刪除；原文見 `git show 71997e3:docs/astro-cards-plan.md` 第十二節。
