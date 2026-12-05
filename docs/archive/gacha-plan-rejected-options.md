@@ -1,6 +1,6 @@
 # 星靈織語 Starwoven — 星靈扭蛋「已評估、暫不採用之方案」（歷史歸檔）
 
-> **來源**：`docs/specs/gacha-plan.md` 第九節（該節於 2026-12-06 自 `docs/specs/gacha-plan.md` 移入本檔；來源檔搬移前原路徑為 `docs/gacha-plan.md`）。
+> **來源**：`docs/specs/gacha-plan.md` 第九節（該節於 2026-12-06 自 `docs/specs/gacha-plan.md` 移入本檔；來源檔搬移前原路徑見 `git show 71997e3:docs/gacha-plan.md`）。
 > **歸檔日期**：2026-12-06。
 > **用途**：留存「已評估、暫不採用之方案」之逐項不採用理由，供日後有人重提同一方案時查考。
 > **結論摘要**：見 [`../decisions.md`](../decisions.md) DEC-083（星靈扭蛋 `/gacha`）；**現行規格以 [`../specs/gacha-plan.md`](../specs/gacha-plan.md) 為準**。
