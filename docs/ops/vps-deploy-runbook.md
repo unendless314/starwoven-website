@@ -9,8 +9,8 @@
 > `git show f782a71:docs/cms-step3-vps-sop.md`**（含段 A～G 逐步指令、「【人類步驟】」閘門與逐段
 > 停止／回滾規則）。
 > **日常部署看「附錄 A」；切勿重跑 §0.1 的切換順序**（該順序僅為已完成流程的紀錄）。
-> **對應規格**：`docs/cms-plan.md` 第六／七節；原始切換計畫見工作區頂層
-> `.herdr/notes/2026-12-02-cms-step3-plan.md`（非本 repo 檔案）。
+> **對應規格**：`docs/cms-plan.md` 第六／七節（CMS 第 3 步）。原始切換計畫屬工作區內部文件、未納入本 repo；
+> 一次性切換 SOP 原文見上。
 > **適用對象**：非本專案開發者、逐字照做的 VPS agent（`root` 權限），以及負責核准、GitHub 設定與目視驗收的人類操作者。
 > **仍適用的運作規則**：
 > 1. 本機程式碼與設定正本在 `starwoven-website` repo；VPS 只做 `git pull`、安裝固定副本、建置與部署。
