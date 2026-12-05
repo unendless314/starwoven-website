@@ -1,7 +1,7 @@
 # 星靈織語 Starwoven — CMS 技術驗證與選型紀錄（2026-11）
 
 > **用途**：保存 [`cms-plan.md`](../specs/cms-plan.md) 各項決定背後的實測證據、被排除方案的詳細比較、已定案事項的沿革。
-> **實作時不必讀**；要追查「當初為什麼這樣決定、根據什麼數據」時才看。本檔只是證據紀錄：規格以 `cms-plan.md` 為準；
+> **實作時不必讀**；要追查「當初為什麼這樣決定、根據什麼數據」時才看。本檔只是證據紀錄：規格以 `../specs/cms-plan.md` 為準；
 > 架構決策與 `decisions.md`（DEC-092 等）衝突時，以 `decisions.md` 為準。
 > 架構決策：DEC-092。
 
@@ -218,4 +218,4 @@
 1. **iPad Safari HEIC 上傳與轉檔**：完全未驗證，列為正式開放前必測。
 2. **正式網域 `/admin/` 登入驗收**：移除 `site_domain: localhost` 後尚未部署至正式站測試登入（本機僅測過含 `site_domain: localhost` 之設定）。
 3. **JPEG（`.jpeg`）獨立樣本實測**：`config.yml` 封面 `accept` 已含 `.jpeg` 與 `image/jpeg`，本次僅實測 `.jpg`。
-4. 其餘正式開放前必辦項目（編輯者 GitHub 帳號申請與教學、組織強制 2FA、正式邀請與部署改造等，見 `cms-plan.md` 第十三節與頂層 `2026-11-23-refactor-todo.md`）。
+4. 其餘正式開放前必辦項目（編輯者 GitHub 帳號申請與教學、組織強制 2FA、正式邀請與部署改造等，見 `../specs/cms-plan.md` 第十三節與頂層 `2026-11-23-refactor-todo.md`）。
