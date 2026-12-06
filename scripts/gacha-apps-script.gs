@@ -23,6 +23,13 @@ var RECORD_STATUSES = ['已登記', '已體驗', '已轉換'];
 var TIME_ZONE = 'Asia/Taipei';
 var SITE_GACHA_URL = 'https://starwoven.xyz/gacha#code=';
 
+// 通知信改由 Resend 寄送（見 docs/specs/gacha-plan.md 第十一節第 5 小節）。
+// 金鑰只從指令碼屬性 RESEND_API_KEY 讀取，不得寫入程式碼或 repo。
+var RESEND_API_URL = 'https://api.resend.com/emails';
+var RESEND_FROM = '星靈織語 <noreply@starwoven.xyz>';
+var RESEND_API_KEY_PROPERTY = 'RESEND_API_KEY';
+var MAIL_FOOTER = '此信由系統寄出，請勿直接回覆。';
+
 function respond(e, payload) {
   var json = JSON.stringify(payload);
   var callback = e && e.parameter ? e.parameter.callback : null;
@@ -199,7 +206,40 @@ function onFormSubmit(e) {
     if (locked) lock.releaseLock();
   }
 
-  if (mail) MailApp.sendEmail(email, mail.subject, mail.body);
+  if (mail) sendNotificationEmail(email, mail);
+}
+
+// 寄送表單通知信；失敗只記錄於「執行項目」，不得中斷表單寫入與發碼流程，亦不自動重試。
+function sendNotificationEmail(email, mail) {
+  try {
+    var apiKey = String(PropertiesService.getScriptProperties().getProperty(RESEND_API_KEY_PROPERTY) || '').trim();
+    if (!apiKey) {
+      console.error('gacha notify: script property ' + RESEND_API_KEY_PROPERTY + ' is not set');
+      return false;
+    }
+    var payload = {
+      from: RESEND_FROM,
+      to: [email],
+      subject: mail.subject,
+      text: mail.body + '\n\n' + MAIL_FOOTER,
+    };
+    var response = UrlFetchApp.fetch(RESEND_API_URL, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + apiKey },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true,
+    });
+    var status = response.getResponseCode();
+    if (status < 200 || status >= 300) {
+      console.error('gacha notify failed: HTTP ' + status + ' ' + String(response.getContentText() || '').slice(0, 300));
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('gacha notify error: ' + error.message);
+    return false;
+  }
 }
 
 function handleFormA(e, email) {
