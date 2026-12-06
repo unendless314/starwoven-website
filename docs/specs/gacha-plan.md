@@ -517,20 +517,22 @@
    ```
 
 3. **先部署 Apps Script，再重新 build／部署前端**（DEC-067）。日後修改 Apps Script 時，
-   以「管理部署作業 → 編輯 → 新版本 → 部署」更新，沿用同一 `/exec` 網址。
+   以「管理部署作業 → 編輯 → 新版本 → 部署」更新，沿用同一 `/exec` 網址；若 Apps Script
+   專案被刪除重建，則會產生**新的 `/exec` 網址**，須同步更新本機與 VPS 之
+   `PUBLIC_GACHA_API_URL` 並重新部署前端。
 4. 部署後以測試碼實際兌換：一次性碼連續兌換兩次應回同一 `draw_id` 且 `repeated: true`；
    公開碼可重抽；停用碼回 `INACTIVE_CODE`。另測 JSONP：
    `?action=redeem&code=測試碼&callback=cb` 應回 `cb({...});`，非法 callback 降級純 JSON。
 
 ### 5. Resend 寄信設定（表單通知信）
 
-- **方案**：表單 A／B／C 送出後的通知信改由 Resend API 寄送（`POST https://api.resend.com/emails`，header `Authorization: Bearer <金鑰>`，body 含 `from`／`to`（陣列）／`subject`／`text`），程式正本見 `scripts/gacha-apps-script.gs` 之 `sendNotificationEmail`。原 `MailApp.sendEmail` 已移除，**不保留備案**。改用 Resend 之原因：觸發器帳號以 Yahoo 信箱註冊，寄信遭 Yahoo DMARC 拒收（known-issues 第 19 項）；Resend 免審核、API 最簡。
+- **方案**：表單 A／B／C 送出後的通知信改由 Resend API 寄送（`POST https://api.resend.com/emails`，header `Authorization: Bearer <金鑰>`，body 含 `from`／`to`（陣列）／`subject`／`text`），程式正本見 `scripts/gacha-apps-script.gs` 之 `sendNotificationEmail`。原 `MailApp.sendEmail` 已移除，**不保留備案**。改用 Resend 之原因：觸發器帳號以 Yahoo 信箱註冊，寄信遭 Yahoo DMARC 拒收（known-issues/resolved.md 第 19 項）；Resend 免審核、API 最簡。
 - **寄件人**：固定 `星靈織語 <noreply@starwoven.xyz>`。網域 `starwoven.xyz` 之 Resend 網域須為 Verified（DNS 已由 Cloudflare 託管，SPF／DKIM／DMARC 實測全 pass）。
 - **金鑰**：Resend 後台建立**限權**寄信金鑰，名稱 `apps-script-gacha`，權限僅 **Sending access**、**僅限 starwoven.xyz 網域**。金鑰值**不得寫入程式碼或 repo**，由開發者於部署時填入 Apps Script **指令碼屬性** `RESEND_API_KEY`（專案設定 → 指令碼屬性 → 新增）。
 - **金鑰遺失或外洩**：立即於 Resend 後台刪除該金鑰並重新建立同名金鑰，再更新指令碼屬性 `RESEND_API_KEY`。
 - **改版後**：Apps Script 部署新版本後須**重新授權**（新增外部請求權限），並確認指令碼屬性 `RESEND_API_KEY` 仍存在。
 - **額度**：Resend 免費方案每日 100 封、每月 3,000 封。
 - **失敗處理**：缺金鑰、HTTP 非 2xx 或例外時，僅以 `console.error` 記錄於 Apps Script「執行項目」（不記錄金鑰），**不影響表單寫入與發碼結果**、不拋出例外、不自動重試。不得以有無收到信判斷操作結果，亦不可因未收到信而直接重送；仍以 `抽獎碼`／`抽獎紀錄` 工作表與執行項目為準。
-- **實機驗收**：部署、填入金鑰、重新授權後，以表單 A／B／C 各送一次確認寄達（主旨、內文、垃圾信夾、Yahoo 信箱收信），由開發者於審查收斂後執行。
+- **實機驗收**：✅ 已完成（2026-12-06）。舊 Apps Script 專案已刪除，人類於同一試算表重建專案——貼入新版程式、設定指令碼屬性 `RESEND_API_KEY`、授權、重建 `onFormSubmit` 觸發器、以「新增部署作業」產生新 `/exec` 網址；本機與 VPS `.env` 之 `PUBLIC_GACHA_API_URL` 已更新並完成程式部署（website `9f540be`）。表單 A／B／C 皆收到 Resend 通知信（含 Yahoo 信箱，內文末尾附「此信由系統寄出，請勿直接回覆。」）；線上兌換正常，一次性碼重複兌換回同一抽獎編號。先前單次測試中 Outlook（Hotmail）曾將信件分類為垃圾郵件（SPF／DKIM／DMARC 皆 pass，研判為新網域信譽），本次驗收未以 Outlook 帳號送表單。
 
 正式公開前仍須完成第十節之業主確認、GA／行動瀏覽器與併發實測，不得以本機 Demo 結果收客。

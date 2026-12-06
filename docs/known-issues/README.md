@@ -48,16 +48,6 @@
 - **處理方式**：業主定稿後登錄 `content-inventory.md` 並取代佔位文案；未確認前不得將本機 Demo 或暫定優惠作為對客人的實際承諾。
 
 
-## 19. 星靈扭蛋 Apps Script 表單通知信寄送失敗
-
-- **狀態**：方案已定案並完成程式改寫（2026-12-06），**待部署與實測驗收**；驗收通過前不得標記為已解決。
-- **影響位置**：`scripts/gacha-apps-script.gs` 之 `onFormSubmit`／`sendNotificationEmail`；Google 表單 A／B／C 的操作結果通知。
-- **說明**：原操作帳號為以 Yahoo 信箱註冊的 Google 帳號，寄信時遭 Yahoo 以 `554 5.7.9` 拒收，原因為寄件網域未通過 DMARC 驗證；改用家人 Gmail 測試仍未成功。`starwoven.xyz` 之 DNS 已搬至 Cloudflare、Resend 網域已 Verified（SPF／DKIM／DMARC 實測全 pass），故通知信改由 Resend API 寄送（寄件人 `星靈織語 <noreply@starwoven.xyz>`；金鑰置於 Apps Script 指令碼屬性 `RESEND_API_KEY`，由開發者保管與填入）。原 `MailApp` 寄信路徑已移除，不保留備案。
-- **失敗處理**：寄信失敗（缺金鑰、HTTP 非 2xx、例外）只記錄於 Apps Script「執行項目」，不影響表單寫入與發碼結果，亦不自動重試。**不得以有無收到信判斷操作結果，亦不可因未收到信而直接重送**；仍以 `抽獎碼`／`抽獎紀錄` 工作表與執行項目為準。
-- **驗收前權宜方式**：授權工作人員提交表單後，直接查看 `抽獎碼`／`抽獎紀錄` 與 Apps Script「執行項目」確認結果，再以 LINE 私下傳遞抽獎連結或處理訊息。試算表只分享給指定工作人員，不得為了補救通知而開放公開可讀。
-- **待驗收事項**：部署新版本 Apps Script、填入指令碼屬性 `RESEND_API_KEY`（Resend 限權金鑰 `apps-script-gacha`：Sending access、僅限 starwoven.xyz 網域）、重新授權外部請求權限，並以表單 A／B／C 各送一次確認寄達（主旨、內文、垃圾信夾、Yahoo 信箱收信）。此問題不影響 `doGet` 兌換 API。
-
-
 ## 20. 星靈扭蛋公開碼短時間節流未在真實 Apps Script 環境生效
 
 - **狀態**：MVP 內部驗收暫緩（2026-11-16 開發者決定）；**正式公開任何活動碼前必須修正並重新驗證**。

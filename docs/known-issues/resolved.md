@@ -2,7 +2,7 @@
 
 > 本檔為 `known-issues/README.md` 已結案項目之存放處（2026-12-06 拆分）。**保留原編號、不重編**，故編號不連續屬正常；未結案項目與新增待辦見 [`README.md`](README.md)。
 >
-> 各項內容與拆分前一致，僅第 5 項殘句依規格書現況更正、第 6 項跨檔引用補明所在檔名；第 23 項於 2026-12-06 查證後結案（狀態改為已解決、補「處理結果」、原「待辦」移除）。
+> 各項內容與拆分前一致，僅第 5 項殘句依規格書現況更正、第 6 項跨檔引用補明所在檔名；第 23 項於 2026-12-06 查證後結案（狀態改為已解決、補「處理結果」、原「待辦」移除）；第 19 項於 2026-12-06 改由 Resend 寄信並完成實機驗收後結案（自 `README.md` 移入本檔、狀態改為已解決、補「處理結果」、原「驗收前權宜方式」與「待驗收事項」移除）。
 
 ## 1. 固定循環課程價格不一致
 
@@ -146,6 +146,17 @@
      - 驗收：56 張整頁截圖前後比對，版面尺寸全數相同（無位移）；顏色差異多在 10/255 以內，最大 41/255（原較淡之次要文字變清楚處），抽查並排圖無突兀。`npm run build` 成功、`npm run check` 0 errors。
      - **刻意未收**（維持逐處指定）：標題於深色模式用月光藍／星金者、圖示色（`text-accent-blue dark:text-moon-blue`，22 處）、恆為淺底或深底之元件上的字、`bg-light-bg`／`bg-ink/10` 等內嵌區塊底、懸停態。兩個相近的藍（`accent-blue`／`moon-blue`）未合併。
      - 若業主對外觀有意見：第二階段為單一 commit，可整筆還原而不影響第一階段。
+
+## 19. 星靈扭蛋 Apps Script 表單通知信寄送失敗
+
+- **狀態**：✅ 已解決（2026-12-06；表單通知信改由 Resend 寄送並完成實機驗收）
+- **影響位置**：`scripts/gacha-apps-script.gs` 之 `onFormSubmit`／`sendNotificationEmail`；Google 表單 A／B／C 的操作結果通知。
+- **說明**：原操作帳號為以 Yahoo 信箱註冊的 Google 帳號，寄信時遭 Yahoo 以 `554 5.7.9` 拒收，原因為寄件網域未通過 DMARC 驗證；改用家人 Gmail 測試仍未成功。`starwoven.xyz` 之 DNS 已搬至 Cloudflare、Resend 網域已 Verified（SPF／DKIM／DMARC 實測全 pass），故通知信改由 Resend API 寄送（寄件人 `星靈織語 <noreply@starwoven.xyz>`；金鑰置於 Apps Script 指令碼屬性 `RESEND_API_KEY`，由人類保管與填入）。原 `MailApp` 寄信路徑已移除，不保留備案。寄信失敗（缺金鑰、HTTP 非 2xx、例外）只記錄於 Apps Script「執行項目」，不影響表單寫入與發碼結果。
+- **處理結果**：
+  1. **程式**（`scripts/gacha-apps-script.gs`，website `9f540be`）：新增 `sendNotificationEmail`，以 `UrlFetchApp` 呼叫 Resend API（`POST https://api.resend.com/emails`），金鑰只從指令碼屬性 `RESEND_API_KEY` 讀取；純文字信，內文末尾附「此信由系統寄出，請勿直接回覆。」；失敗僅記錄於「執行項目」、不拋例外、不自動重試。
+  2. **文件**（`docs/specs/gacha-plan.md` v0.14）：全檔寄信敘述同步改為 Resend／電子郵件，移除過時之 Gmail 寄信額度描述（改為 Resend 免費方案每日 100 封、每月 3,000 封），新增第十一節第 5 小節「Resend 寄信設定」（金鑰名稱 `apps-script-gacha`、權限 Sending access／僅限 starwoven.xyz、金鑰遺失或外洩之處置、改版後須重新授權、失敗處理）。
+  3. **實機驗收**（2026-12-06）：舊 Apps Script 專案已刪除，人類於同一試算表重建專案——貼入新版程式、設定指令碼屬性 `RESEND_API_KEY`、授權、重建 `onFormSubmit` 觸發器、以「新增部署作業」產生新 `/exec` 網址；本機與 VPS `.env` 之 `PUBLIC_GACHA_API_URL` 已更新並完成程式部署（website `9f540be`）。表單 A／B／C 皆收到 Resend 通知信（含 Yahoo 信箱，內文末尾附「此信由系統寄出，請勿直接回覆。」）；線上兌換正常，一次性碼重複兌換回同一抽獎編號。
+  4. **觀察**：先前單次測試中 Outlook（Hotmail）曾將信件分類為垃圾郵件（SPF／DKIM／DMARC 皆 pass，研判為新網域信譽所致）；本次驗收未以 Outlook 帳號送表單。
 
 ## 23. OpenAI 生成圖之商用授權條款待確認
 
