@@ -2,7 +2,7 @@
 
 > 本檔為 `known-issues/README.md` 已結案項目之存放處（2026-12-06 拆分）。**保留原編號、不重編**，故編號不連續屬正常；未結案項目與新增待辦見 [`README.md`](README.md)。
 >
-> 各項內容與拆分前一致，僅第 5 項殘句依規格書現況更正、第 6 項跨檔引用補明所在檔名。
+> 各項內容與拆分前一致，僅第 5 項殘句依規格書現況更正、第 6 項跨檔引用補明所在檔名；第 23 項於 2026-12-06 查證後結案（狀態改為已解決、補「處理結果」、原「待辦」移除）。
 
 ## 1. 固定循環課程價格不一致
 
@@ -146,3 +146,18 @@
      - 驗收：56 張整頁截圖前後比對，版面尺寸全數相同（無位移）；顏色差異多在 10/255 以內，最大 41/255（原較淡之次要文字變清楚處），抽查並排圖無突兀。`npm run build` 成功、`npm run check` 0 errors。
      - **刻意未收**（維持逐處指定）：標題於深色模式用月光藍／星金者、圖示色（`text-accent-blue dark:text-moon-blue`，22 處）、恆為淺底或深底之元件上的字、`bg-light-bg`／`bg-ink/10` 等內嵌區塊底、懸停態。兩個相近的藍（`accent-blue`／`moon-blue`）未合併。
      - 若業主對外觀有意見：第二階段為單一 commit，可整筆還原而不影響第一階段。
+
+## 23. OpenAI 生成圖之商用授權條款待確認
+
+- **狀態**：✅ 已解決（2026-12-06；已查證 OpenAI 條款與台灣智慧財產局見解，兩張圖可續用，不需下架或重畫）
+- **影響位置**：`docs/image-prompts.md`（服務-G 毛孩溝通、共用-C 404 迷途小星）；對外使用之圖檔位於 `public/assets/`
+- **說明**：本站素材以本機 ComfyUI（Z-Image-Turbo）與業主實拍為主，另有下列 OpenAI 生成之採用品。承接原 Demo 規格書 `docs/archive/spec.md` 第 9 節第 3 項（素材授權）與第 8 節（授權與法律）：
+  1. 服務-G 毛孩溝通（`services-g-pet-v1.webp`）：OpenAI Playground／DALL·E 3 提示詞（`docs/image-prompts.md` 服務-G）。
+  2. 共用-C 404 迷途小星（`common-c-lost-star-v1.webp`）：OpenAI Playground（GPT Image）生成，2026-11-16 採用上架（`docs/image-prompts.md` 共用-C）。
+  3. 2026-12-06 由人類確認：網站仍在使用上述 OpenAI 生成圖。
+- **處理結果**：
+  1. OpenAI 條款將 Output（生成結果）的權利讓渡給使用者，可自由商用：個人版適用 Terms of Use、Playground 屬 API 平台適用 Services Agreement，兩者均為 2026-01-01 生效版，商用權利相同。兩張圖可繼續用於本商業網站。
+  2. 不需署名、不需標示「AI 生成」；條款唯一禁止是宣稱 Output 為人類創作——網站與社群不得將這兩張圖說成「插畫師手繪」或「老師親筆」。
+  3. 提醒（實務提醒，非條款限制）：依台灣智慧財產局見解，純 AI 生成圖可能不受著作權保護，且他人可能生成相似圖；日後 Logo 等需排他性的核心品牌視覺建議改採人類原創。
+  4. 官方條款：Terms of Use https://openai.com/policies/row-terms-of-use/ ；Services Agreement https://openai.com/policies/row-services-agreement/
+- **備註**：本項屬條款與法規之事實查證、非新決策，故未寫入 `docs/decisions.md`。
