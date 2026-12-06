@@ -28,10 +28,10 @@
 
 ## 5. 許願池 SSR fallback 與試算表最新課程清單未同步
 
-- **狀態**：✅ 已解決（2026-10-07，DEC-052）
+- **狀態**：✅ 已解決（2026-10-07，DEC-038）
 - **影響位置**：`src/pages/wishlist.astro`（原 `wishlistCourses` SSR fallback，已移除）
 - **說明**：2026-10-07 部署驗收時，試算表課程已由 6 門擴充為 8 門且課名全面更新（業主持續編輯中），SSR 寫死的 6 門 fallback 首屏即過期。
-- **處理結果**：不做追蹤同步，改從根本移除寫死內容——SSR 改為骨架卡佔位（`data-wish-skeleton`），課程卡片全部由前端 clone 模板動態建立；API 初始載入失敗時顯示「許願池暫時連線異常」錯誤區塊（`#wish-error`），不顯示過期資訊（DEC-052）。殘留：`docs/specs/course-wishlist-plan.md` 內 `1~6` 編號敘述與配色白名單表（§二.2）建議領域範例仍沿用早期 6 門佔位課名，待業主清單定稿後校訂；原稱「目前使用課程」欄已不在規格書內。
+- **處理結果**：不做追蹤同步，改從根本移除寫死內容——SSR 改為骨架卡佔位（`data-wish-skeleton`），課程卡片全部由前端 clone 模板動態建立；API 初始載入失敗時顯示「許願池暫時連線異常」錯誤區塊（`#wish-error`），不顯示過期資訊（DEC-038）。殘留：`docs/specs/course-wishlist-plan.md` 內 `1~6` 編號敘述與配色白名單表（§二.2）建議領域範例仍沿用早期 6 門佔位課名，待業主清單定稿後校訂；原稱「目前使用課程」欄已不在規格書內。
 
 ## 6. 網站無 404 頁面，nginx 以首頁作為錯誤網址 fallback；靜態資產長快取
 
@@ -79,7 +79,7 @@
   1. 專案未宣告 `@astrojs/check`，`npx astro check` 會要求臨時安裝，各次執行環境不一致，過去 DEC 記錄之「0 errors」無法在乾淨環境重現。
   2. 以臨時套件執行（`npx -p @astrojs/check -p typescript@^6 astro-check --root .`）時，升級前後皆為 4 errors，全部是找不到 `node:crypto`／`Buffer` 之型別——專案未安裝 `@types/node`。**不影響建置與執行**（`npm run build` 不做型別檢查），但型別檢查結果失去參考價值，真正的型別錯誤可能被淹沒。
   3. `@astrojs/check` 0.9.x 之 peer 為 `typescript ^5 || ^6`，**不支援 TypeScript 7**；未指定版本時 npm 會取 7 而安裝失敗（ERESOLVE）。
-  4. 另有 1 則警告：`src/pages/courses.astro` 之 `imgWorkshopBazi` 宣告未使用（DEC-078 八字體驗下架後殘留）。
+  4. 另有 1 則警告：`src/pages/courses.astro` 之 `imgWorkshopBazi` 宣告未使用（八字體驗下架後殘留）。
 - **處理方式**：
   1. devDependencies 新增 `@astrojs/check`、`typescript@^6`（待 `@astrojs/check` 支援 7 再升）、`@types/node`（版本對應 VPS Node 主版本 24）。
   2. `package.json` 新增 `"check": "astro check"`，確認乾淨環境（`npm ci` 後）為 0 errors，並於 `AGENTS.md` Commands 補上 `npm run check`。

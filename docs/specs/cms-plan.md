@@ -350,7 +350,7 @@ VPS 工作區已於 2026-12-02 搬移並啟用於 `/srv/starwoven-workspace/`（
 | 對象 | 狀態 |
 | :--- | :--- |
 | `decisions.md` DEC-086（首頁輪播） | 輪播遷移後改寫：海報由業主在 CMS 直接上傳（WebP 存於內容 repo），不再存放 `public/assets/` 與 `design-assets/sd-assets/`；**海報原檔只留在業主的 Canva**（2026-11-24 定案），不再歸檔於 `design-assets/announcements/`。保底圖規則不變 |
-| `decisions.md` DEC-038 與 DEC-085（星靈出攤） | 於對應階段遷移時改寫；⚠️ **DEC 編號待確認**：DEC-038 現為「許願池以 Google 試算表為唯一資料來源」（`decisions.md` 第 93 行，與星靈出攤無關），DEC-085 未登錄於 `decisions.md`（`git log -S` 無任何提交）；改寫前須先確認正確之 DEC 編號 |
+| `decisions.md` DEC-038；`docs/specs/booth-plan.md`（星靈出攤） | 於對應階段遷移時改寫 |
 | `content-inventory.md` | 第 1.1 節（輪播）、第 3.3 節（交流會）、第 3.4 節（工作坊）及部落格相關記載，遷移後改為「見 CMS」 |
 | `known-issues/README.md` 第 22 項 | 工作坊遷移後改由編輯者在 CMS 處理 |
 | `design-assets/announcements/` | 輪播遷移後封存退役（不刪除既有原檔、不再放新檔）；網站用的 WebP 仍保存在內容 repo |
