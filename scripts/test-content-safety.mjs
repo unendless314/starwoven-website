@@ -251,6 +251,47 @@ const workshopMustPass = [
   ],
 ];
 
+/** 讀取建置後的 /courses 頁面 HTML */
+function coursesPage() {
+  const page = join(root, 'dist/client/courses/index.html');
+  return existsSync(page) ? readFileSync(page, 'utf8') : '';
+}
+
+/**
+ * 檢查海報 <img> 的 srcset／sizes 與 Lightbox 的 data-poster-src；
+ * 回傳問題清單（空陣列代表通過）。
+ */
+function checkPoster(html) {
+  const problems = [];
+  const img = html.match(/<img[^>]*srcset="[^"]+"[^>]*>/)?.[0] ?? '';
+  const srcset = img.match(/srcset="([^"]+)"/)?.[1] ?? '';
+  const sizes = img.match(/sizes="([^"]+)"/)?.[1] ?? '';
+  const originalWidth = Number.parseInt(img.match(/width="(\d+)"/)?.[1] ?? '0', 10);
+  const entries = srcset
+    .split(',')
+    .map((part) => {
+      const [url, descriptor] = part.trim().split(/\s+/);
+      return { url, w: Number.parseInt(descriptor, 10) };
+    })
+    .filter((entry) => entry.url);
+  const widest = [...entries].sort((a, b) => b.w - a.w)[0];
+  const posterSrc = html.match(/data-poster-src="([^"]+)"/)?.[1] ?? '';
+
+  if (!srcset) problems.push('海報 <img> 沒有 srcset');
+  if (!entries.some((e) => e.w === 480)) problems.push('srcset 沒有 480w');
+  if (!entries.some((e) => e.w === 960)) problems.push('srcset 沒有 960w');
+  if (originalWidth && entries.some((e) => e.w > originalWidth)) problems.push('srcset 有超過原圖寬度的寬度');
+  if (widest && originalWidth && widest.w !== Math.min(originalWidth, 1440)) {
+    problems.push(`srcset 最寬為 ${widest.w}w，原圖寬度 ${originalWidth}`);
+  }
+  if (sizes !== '(min-width: 1024px) 270px, (min-width: 768px) 220px, 360px') {
+    problems.push(`sizes 不符：${sizes || '（無）'}`);
+  }
+  if (!widest || posterSrc !== widest.url) problems.push('data-poster-src 不是 srcset 最寬的那張');
+  if (posterSrc.includes('images/')) problems.push('data-poster-src 寫到內容 repo 路徑');
+  return problems;
+}
+
 function build(contentDir = tempRoot) {
   const r = spawnSync(process.execPath, [astroBin, 'build'], {
     cwd: root,
@@ -375,18 +416,32 @@ try {
   }
 
   // ---- 工作坊：建置案例 ----
-  // 沒有 workshops/ 目錄：整區零筆是合法狀態，建置必須成功
+  // 沒有 workshops/ 目錄：整區零筆是合法狀態，建置必須成功，頁面顯示籌備句
   resetWorkshopsDir();
   {
     const { code, out } = build();
-    report(code === 0, '應通過：沒有 workshops/ 目錄（整區零筆）', code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`);
+    const html = code === 0 ? coursesPage() : '';
+    const missing = ['近期工作坊籌備中，敬請期待', '主題工作坊', '命理交流會'].filter((s) => !html.includes(s));
+    const ok = code === 0 && missing.length === 0;
+    report(
+      ok,
+      '應通過：沒有 workshops/ 目錄（整區零筆，頁面顯示籌備句）',
+      ok ? '' : `exit=${code}；頁面缺少：${missing.join('、') || '（無）'}\n${out.slice(-800)}`,
+    );
   }
-  // 有空的 workshops/（裡面沒有 .md）：建置必須成功
+  // 有空的 workshops/（裡面沒有 .md）：建置必須成功，頁面顯示籌備句
   resetWorkshopsDir();
   mkdirSync(workshopsDir, { recursive: true });
   {
     const { code, out } = build();
-    report(code === 0, '應通過：workshops/ 存在但沒有 .md', code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`);
+    const html = code === 0 ? coursesPage() : '';
+    const missing = ['近期工作坊籌備中，敬請期待', '主題工作坊', '命理交流會'].filter((s) => !html.includes(s));
+    const ok = code === 0 && missing.length === 0;
+    report(
+      ok,
+      '應通過：workshops/ 存在但沒有 .md（頁面顯示籌備句）',
+      ok ? '' : `exit=${code}；頁面缺少：${missing.join('、') || '（無）'}\n${out.slice(-800)}`,
+    );
   }
 
   seedWorkshopPoster();
@@ -404,6 +459,89 @@ try {
     for (const [slug, frontmatter] of files) writeWorkshop(slug, frontmatter);
     const { code, out } = build();
     report(code === 0, `應通過：${name}`, code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`);
+  }
+
+  // ---- 工作坊：頁面斷言（/courses） ----
+  {
+    // 沒有媒體：卡片顯示「宣傳素材籌備中」，且不是整區籌備句
+    cleanupFixtures();
+    writeWorkshop('no-media', `title: 無媒體工作坊\n${WORKSHOP_MIN}subtitle: 副標\nbadge: 標籤\n`);
+    const { code, out } = build();
+    const html = code === 0 ? coursesPage() : '';
+    const ok = code === 0 && html.includes('宣傳素材籌備中') && !html.includes('近期工作坊籌備中，敬請期待');
+    report(ok, '應通過：工作坊沒有媒體（顯示宣傳素材籌備中）', ok ? '' : `exit=${code}\n${out.slice(-800)}`);
+  }
+  {
+    // 不填副標與標籤：不輸出副標那一列、沒有分隔的「•」、沒有空的標籤元素
+    cleanupFixtures();
+    writeWorkshop('no-subtitle-badge', `title: 無副標無標籤工作坊\n${WORKSHOP_MIN}`);
+    const { code, out } = build();
+    const html = code === 0 ? coursesPage() : '';
+    const problems = [];
+    if (html.includes('•')) problems.push('仍有分隔用的「•」');
+    if (html.includes('gap-1.5 sm:gap-2 mb-1')) problems.push('仍有副標那一列');
+    if (html.includes('rounded-full bg-white/20 backdrop-blur-md text-white border border-white/20 tracking-wider')) {
+      problems.push('仍有標籤元素');
+    }
+    const ok = code === 0 && problems.length === 0;
+    report(ok, '應通過：工作坊不填副標與標籤（不留空白列與空標籤）', ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`);
+  }
+  {
+    // YouTube 網址含 t=43s：播放器從頭播放（embed 網址不帶 t=／start=）
+    cleanupFixtures();
+    writeWorkshop(
+      'shorts-t',
+      `title: 短影音工作坊\n${WORKSHOP_MIN}media:\n  type: youtube\n  url: https://www.youtube.com/shorts/dQw4w9WgXcQ?t=43s\n`,
+    );
+    const { code, out } = build();
+    const html = code === 0 ? coursesPage() : '';
+    const iframe = html.match(/<iframe[^>]*src="([^"]+)"/)?.[1] ?? '';
+    const ok =
+      code === 0 &&
+      iframe === 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' &&
+      !iframe.includes('t=') &&
+      !iframe.includes('start=');
+    report(ok, '應通過：Shorts 網址含 t=43s（播放器從頭播放）', ok ? '' : `exit=${code}；iframe src=${iframe}\n${out.slice(-800)}`);
+  }
+  {
+    // 排序：有 order 的在前，沒有 order 的排最後
+    cleanupFixtures();
+    writeWorkshop('ordered', `title: 甲工作坊\n${WORKSHOP_MIN}order: 1\n`);
+    writeWorkshop('unordered', `title: 乙工作坊\n${WORKSHOP_MIN}`);
+    const { code, out } = build();
+    const html = code === 0 ? coursesPage() : '';
+    const iOrdered = html.indexOf('甲工作坊');
+    const iUnordered = html.indexOf('乙工作坊');
+    const ok = code === 0 && iOrdered >= 0 && iUnordered >= 0 && iOrdered < iUnordered;
+    report(ok, '應通過：order 有值者排在沒有 order 者之前', ok ? '' : `exit=${code}；甲=${iOrdered} 乙=${iUnordered}\n${out.slice(-800)}`);
+  }
+  {
+    // 海報：srcset（480w／960w／原寸）、sizes 與 data-poster-src（srcset 最寬的那張）
+    cleanupFixtures();
+    writeWorkshop('poster', `title: 海報工作坊\n${WORKSHOP_MIN}media:\n  type: image\n  src: images/${WORKSHOP_POSTER}\n`);
+    const { code, out } = build();
+    const html = code === 0 ? coursesPage() : '';
+    const problems = code === 0 ? checkPoster(html) : ['建置失敗'];
+    report(
+      code === 0 && problems.length === 0,
+      '應通過：海報有 srcset（480w／960w／原寸）與 sizes，data-poster-src 為最寬那張',
+      problems.length === 0 ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+  {
+    // 正式內容那次 build（預設 CONTENT_DIR）：正式海報的 srcset／sizes／data-poster-src
+    const { code, out } = build(sourceContentDir);
+    if (code !== 0) {
+      report(false, '正式內容建置（預設 CONTENT_DIR）', `exit=${code}\n${out.slice(-800)}`);
+    } else {
+      const html = coursesPage();
+      if (!html.includes('data-poster-src')) {
+        console.log('⏭ 正式內容目前沒有工作坊海報，略過海報 srcset 檢查');
+      } else {
+        const problems = checkPoster(html);
+        report(problems.length === 0, '正式內容：海報 srcset／sizes／data-poster-src 正確', problems.join('、'));
+      }
+    }
   }
 
   for (const [name, body, expected] of mustFail) {

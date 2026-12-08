@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import CTAButton from '../components/CTAButton.astro';
+import WorkshopSection from '../components/courses/workshop-section.astro';
 
 // ==========================================
 // 課程與活動圖片素材路徑配置（ComfyUI 生圖或取得真圖後填入）
@@ -19,8 +20,7 @@ const imgMeetup = '/assets/courses-g-meetup-v1.webp';                     // 命
 const imgMeetupDivination = '/assets/courses-l-meetup-divination-v1.webp'; // 占卜交流會現場照片
 const imgMeetupReiki = '';                                                // 靈氣交流會現場照片（待補）
 
-// 【3. 精選主題工作坊宣傳海報】
-const imgWorkshopOrgonite = '/assets/home-announcement-202611-orgonite-v1.webp'; // 奧剛塔手作課海報（複用公告-202611-C；2026-12-08 業主確認以海報取代短影音）
+// 【3. 主題工作坊】宣傳海報與內容改由 CMS 維護（見 components/courses/workshop-section.astro）
 
 // 循環課程資料
 const recurringCourses = [
@@ -171,52 +171,6 @@ const getMeetupSessionGridClass = (count: number) => {
   if (count === 2) return 'grid-cols-1 sm:grid-cols-2';
   return 'grid-cols-1 sm:grid-cols-3';
 };
-
-interface WorkshopSchedule {
-  day: string;
-  topic: string;
-}
-
-// 媒體欄位互斥二選一：YouTube 短影音 或 宣傳圖／海報（皆未填則顯示籌備中佔位）
-type WorkshopMedia =
-  | { type: 'youtube'; youtubeId: string }
-  | { type: 'image'; src: string; width?: number; height?: number };
-
-interface Workshop {
-  id: string;              // 僅供辨識資料，程式不讀取
-  title: string;
-  subtitle: string;
-  teacher: string;
-  duration: string;
-  fee: string;
-  feeNote?: string;
-  description: string;
-  schedule?: WorkshopSchedule[];
-  media?: WorkshopMedia;
-  badge: string;
-  highlights?: string[];
-  suitableFor?: string;
-}
-
-// 主題工作坊資料
-const workshops: Workshop[] = [
-  {
-    // 時間、費用、名額、截止日、講師依業主海報（2026-11-17）；簡介、學習重點、適合對象為開發者草擬，待業主確認（known-issues 第 22 項）
-    // 2026-12-08 業主確認不拍短影音，以海報圖呈現
-    id: 'orgonite',
-    title: '奧剛塔手作課',
-    subtitle: '用雙手，創造屬於你的能量水晶塔',
-    teacher: '黎夢老師',
-    duration: '2027/1/16（六）14:00 - 17:00',
-    fee: 'NT$3,500元 / 人',
-    feeNote: '含材料費・5 人滿班・報名截止日 2027/1/10',
-    description: '結合水晶與能量的工藝，親手製作專屬於你的奧剛塔。三小時的手作時光，也是一段安靜向內的療癒練習，為生活注入更多正向能量。',
-    highlights: ['結合水晶與能量的手作工藝', '三小時療癒手作時光', '親手製作專屬於你的奧剛塔'], // 皆有海報佐證，不承諾課綱
-    suitableFor: '喜歡水晶與手作、想為居家或工作空間添一件療癒擺件，或想在忙碌中留給自己一段安靜時光的朋友。',
-    media: { type: 'image', src: imgWorkshopOrgonite, width: 1122, height: 1402 },
-    badge: '療癒手作',
-  },
-];
 
 // ==========================================
 // 分類快捷鍵（DEC-088）：按鈕文字沿用各專區標題；id 對應下方 <section id>
@@ -602,271 +556,8 @@ const courseSections = [
         ))}
       </div>
     </section>
-
-    <!-- ======================================================== -->
-    <!-- 【專區 3】：主題工作坊 (Workshops & Experiences)        -->
-    <!-- ======================================================== -->
-    <section id="workshops" class="mb-20 sm:mb-28 scroll-mt-28">
-      
-      <!-- 專區標題列 -->
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-12 border-b border-line pb-5">
-        <div>
-          <div class="flex items-center gap-2.5">
-            <span class="w-3 h-7 bg-[#F7971E] rounded-full inline-block"></span>
-            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold font-huninn text-heading tracking-wider transition-colors">
-              主題工作坊
-            </h2>
-          </div>
-          <p class="text-sm sm:text-base text-muted mt-2 font-light tracking-wide transition-colors">
-            不定期主題工作坊・多元探索・療癒手作
-          </p>
-        </div>
-        <span class="text-xs text-muted">採單場預約報名制</span>
-      </div>
-
-      <!-- 主題工作坊列表（手機：主題→媒體→預設收合詳情→報名；平板／桌機：左右交錯＋詳情預設收合） -->
-      <div class="flex flex-col gap-6 sm:gap-10" id="workshops-accordion-container">
-        {workshops.map((w, index) => {
-          const isReversed = index % 2 === 1;
-          const isImageMedia = w.media?.type === 'image';
-          return (
-            <div class="group bg-card backdrop-blur-md rounded-3xl p-5 sm:p-7 lg:p-9 border border-line shadow-sm hover:shadow-xl transition-all duration-300">
-              <div class:list={[
-                'grid grid-cols-1 gap-4 sm:gap-5 md:gap-x-8 lg:gap-x-12 md:gap-y-3 md:grid-rows-[auto_1fr]',
-                isReversed
-                  ? 'md:grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_270px]'
-                  : 'md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[270px_minmax(0,1fr)]'
-              ]}>
-
-                <!-- 1. 主題標頭（手機在最上方快速定位；md 以上位於文案欄上半部） -->
-                <div class:list={[
-                  'min-w-0',
-                  isReversed ? 'md:col-start-1 md:row-start-1' : 'md:col-start-2 md:row-start-1'
-                ]}>
-                  <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
-                    <p class="text-xs sm:text-sm font-medium text-emphasis">
-                      {w.subtitle}
-                    </p>
-                  </div>
-
-                  <h3 class="text-xl sm:text-2xl lg:text-3xl font-bold font-huninn text-heading tracking-wide mb-2.5 transition-colors break-words">
-                    {w.title}
-                  </h3>
-
-                  <!-- 時段與講師標籤 -->
-                  <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-body">
-                    <span class="inline-flex items-center gap-1.5 max-w-full min-w-0 bg-light-bg dark:bg-white/10 px-2.5 py-1 rounded-md text-xs leading-snug">
-                      <svg class="w-3.5 h-3.5 text-accent-blue dark:text-moon-blue shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 6v6l4 2" />
-                      </svg>
-                      <span class="break-words min-w-0">{w.duration}</span>
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 max-w-full min-w-0 bg-light-bg dark:bg-white/10 px-2.5 py-1 rounded-md text-xs shrink-0">
-                      <svg class="w-3.5 h-3.5 text-accent-blue dark:text-moon-blue shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="8.5" cy="7" r="4" />
-                      </svg>
-                      <span>{w.teacher}</span>
-                    </span>
-                  </div>
-                </div>
-
-                <!-- 2. 主視覺媒體區（手機位於標題下方；md 以上靠側邊並跨兩列） -->
-                <div class:list={[
-                  'w-full mx-auto self-start md:mx-0 md:max-w-none md:row-span-2 md:row-start-1 lg:sticky lg:top-24',
-                  isImageMedia ? 'max-w-[360px]' : 'max-w-[240px] sm:max-w-[260px]',
-                  isReversed ? 'md:col-start-2' : 'md:col-start-1'
-                ]}>
-                  {w.media?.type === 'youtube' ? (
-                    <div class="relative w-full aspect-[9/16] rounded-2xl sm:rounded-3xl overflow-hidden bg-black border-2 border-line-strong shadow-md group-hover:shadow-xl transition-all duration-300">
-                      <iframe
-                        src={`https://www.youtube-nocookie.com/embed/${w.media.youtubeId}`}
-                        title={`${w.title} 介紹短影音`}
-                        class="w-full h-full border-0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        referrerpolicy="strict-origin-when-cross-origin"
-                        allowfullscreen
-                        loading="lazy"
-                      ></iframe>
-                    </div>
-                  ) : w.media?.type === 'image' ? (
-                    <button
-                      type="button"
-                      class="workshop-poster-trigger group/poster relative block w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-night border-2 border-line-strong shadow-md hover:shadow-xl cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-blue transition-all duration-300 text-left"
-                      data-poster-src={w.media.src}
-                      data-poster-alt={`${w.title} 宣傳海報`}
-                      data-poster-title={w.title}
-                      aria-label={`點擊放大檢視 ${w.title} 宣傳海報`}
-                    >
-                      <img
-                        src={w.media.src}
-                        alt={`${w.title} 宣傳海報`}
-                        width={w.media.width}
-                        height={w.media.height}
-                        class="w-full h-auto block transition-transform duration-500 group-hover/poster:scale-[1.02]"
-                        loading="lazy"
-                      />
-                      <span
-                        class="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-night/75 text-white text-[11px] sm:text-xs font-medium backdrop-blur-sm border border-white/20 shadow-sm group-hover/poster:bg-night/90 transition-colors"
-                        aria-hidden="true"
-                      >
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <circle cx="11" cy="11" r="7" />
-                          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                          <line x1="11" y1="8" x2="11" y2="14" />
-                          <line x1="8" y1="11" x2="14" y2="11" />
-                        </svg>
-                        <span>點擊放大</span>
-                      </span>
-                    </button>
-                  ) : (
-                    <div class="relative w-full aspect-[9/16] rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-br from-night via-star-indigo-dark to-night-deep border-2 border-line-strong shadow-md group-hover:shadow-xl transition-all duration-300 flex flex-col justify-between p-3 sm:p-4 text-white">
-                      {/* 微光暗部漸層疊層，確保字體清晰 */}
-                      <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/60 pointer-events-none"></div>
-
-                      <!-- 頂部資訊列：Badge -->
-                      <div class="relative z-10 flex items-center justify-between gap-1">
-                        <span class="text-[10px] sm:text-xs font-bold px-2 sm:px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/20 tracking-wider">
-                          {w.badge}
-                        </span>
-                      </div>
-
-                      <!-- 中央：素材佔位標記（無假點擊暗示，真實標示籌備中） -->
-                      <div class="relative z-10 flex flex-col items-center justify-center my-auto py-2 text-center select-none">
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-white/90 shadow-md">
-                          <svg class="w-4 h-4 sm:w-5 sm:h-5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <rect x="3" y="3" width="18" height="18" rx="3" />
-                            <circle cx="8.5" cy="8.5" r="1.5" />
-                            <path d="M21 15l-5-5L5 21" />
-                          </svg>
-                        </div>
-                        <span class="text-xs text-white/85 font-medium tracking-wider mt-2">
-                          宣傳素材籌備中
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <!-- 3. 詳細介紹手風琴（預設收合，避免與海報文字重複）＋底部費用與報名列 -->
-                <div class:list={[
-                  'min-w-0 flex flex-col justify-between h-full gap-4',
-                  isReversed ? 'md:col-start-1 md:row-start-2' : 'md:col-start-2 md:row-start-2'
-                ]}>
-                  <details
-                    name="workshops-details"
-                    class="course-accordion group/details rounded-2xl border border-line bg-card-soft overflow-hidden transition-all duration-300"
-                  >
-                    <!-- 收折切換按鈕摘要列 -->
-                    <summary class="list-none flex items-center justify-between gap-2 px-4 py-2.5 cursor-pointer select-none text-xs sm:text-sm font-semibold text-emphasis hover:bg-accent-blue/10 dark:hover:bg-white/5 transition-colors focus:outline-none">
-                      <span class="flex items-center gap-1.5 min-w-0">
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                          <polyline points="14 2 14 8 20 8" />
-                          <line x1="16" y1="13" x2="8" y2="13" />
-                          <line x1="16" y1="17" x2="8" y2="17" />
-                        </svg>
-                        <span class="group-open/details:hidden">點擊展開詳細介紹與學習重點</span>
-                        <span class="hidden group-open/details:inline">收合詳細介紹</span>
-                      </span>
-
-                      <div class="w-6 h-6 shrink-0 rounded-full bg-tint flex items-center justify-center text-accent-blue dark:text-moon-blue group-open/details:rotate-180 transition-transform duration-300">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                          <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                      </div>
-                    </summary>
-
-                    <!-- 收折內容主體 -->
-                    <div class="course-content p-4 sm:p-5 border-t border-line space-y-3.5">
-                      <!-- 課程簡介 Overview -->
-                      <div>
-                        <div class="text-[11px] font-bold text-emphasis mb-1 tracking-wider">
-                          ✦ 課程簡介 Overview
-                        </div>
-                        <p class="text-xs sm:text-sm text-body leading-relaxed font-light">
-                          {w.description}
-                        </p>
-                      </div>
-
-                      <!-- 學習重點 Highlights -->
-                      {w.highlights && (
-                        <div>
-                          <div class="text-[11px] font-bold text-emphasis mb-1 tracking-wider">
-                            ✦ 學習重點 Highlights
-                          </div>
-                          <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-body">
-                            {w.highlights.map((h) => (
-                              <li class="flex items-center gap-2">
-                                <span class="w-1.5 h-1.5 rounded-full bg-accent-blue dark:bg-moon-blue shrink-0"></span>
-                                <span>{h}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      <!-- 兩日課綱區塊（若有兩日獨立主題） -->
-                      {w.schedule && (
-                        <div>
-                          <div class="text-[11px] font-bold text-emphasis mb-1.5 tracking-wider">
-                            ✦ 課綱主題規劃 Schedule
-                          </div>
-                          <div class="space-y-1.5 text-xs">
-                            {w.schedule.map((s) => (
-                              <div class="flex items-start gap-1.5 bg-card-soft p-2 rounded-xl border border-line">
-                                <span class="font-bold text-star-indigo-dark dark:text-moon-blue shrink-0">{s.day}</span>
-                                <span class="text-ink/40 dark:text-white/40">｜</span>
-                                <span class="text-body">{s.topic}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      <!-- 適合對象 -->
-                      {w.suitableFor && (
-                        <div class="text-xs text-muted bg-card-soft p-2.5 rounded-xl border border-line">
-                          <span class="font-bold text-heading">適合對象：</span>
-                          <span>{w.suitableFor}</span>
-                        </div>
-                      )}
-
-                      {w.feeNote && (
-                        <p class="text-xs text-muted bg-light-bg/50 dark:bg-white/5 p-2 rounded-lg">
-                          ＊ {w.feeNote}
-                        </p>
-                      )}
-                    </div>
-                  </details>
-
-                  <!-- 底部報名按鈕與費用列 -->
-                  <div class="pt-3 sm:pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span class="text-xs text-muted block">報名費用</span>
-                      <span class="text-base sm:text-lg font-bold font-huninn text-star-indigo-dark dark:text-star-gold">{w.fee}</span>
-                    </div>
-                    <a
-                      href="https://line.me/R/ti/p/@347fucvj?ts=07031038&oat_content=url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-star-indigo-dark bg-accent-blue hover:bg-accent-blue-soft px-4 py-2 rounded-full shadow-xs hover:shadow transition-all active:scale-95"
-                    >
-                      <span>私訊報名</span>
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                        <path d="M5 12h14M12 5l7 7-7 7" />
-                      </svg>
-                    </a>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+    <!-- 【專區 3】：主題工作坊 —— 內容改由 CMS 維護（見 components/courses/workshop-section.astro） -->
+    <WorkshopSection />
 
     <!-- ======================================================== -->
     <!-- 頁底 CTA 諮詢報名區塊                                   -->
@@ -885,60 +576,9 @@ const courseSections = [
 
   </div>
 
-  <!-- 海報放大檢視 Lightbox（原生 <dialog>，支援 Esc／點遮罩／關閉鈕） -->
-  <dialog
-    id="poster-lightbox"
-    aria-labelledby="poster-lightbox-title"
-    class="poster-lightbox fixed inset-0 m-0 p-3 sm:p-6 w-screen h-dvh max-w-none max-h-none bg-transparent border-0 text-white"
-  >
-    <div class="poster-lightbox-shell flex flex-col items-center justify-center w-full h-full gap-3 pointer-events-none">
-      <!-- 頂部工具列 -->
-      <div class="w-full max-w-2xl flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-night/90 backdrop-blur-md border border-white/15 shadow-lg pointer-events-auto">
-        <span id="poster-lightbox-title" class="text-sm sm:text-base font-huninn font-bold tracking-wide text-white truncate"></span>
-        <div class="flex items-center gap-2 shrink-0">
-          <a
-            id="poster-lightbox-open-raw"
-            href="#"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white/90 transition-colors"
-          >
-            <span>另開原圖</span>
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" />
-              <line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-          </a>
-          <button
-            type="button"
-            id="poster-lightbox-close"
-            aria-label="關閉海報檢視"
-            class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moon-blue transition-colors"
-          >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- 海報圖片主體 -->
-      <div class="relative flex items-center justify-center max-w-full max-h-[82dvh] pointer-events-auto">
-        <img
-          id="poster-lightbox-img"
-          src=""
-          alt=""
-          class="max-w-full max-h-[82dvh] w-auto h-auto object-contain rounded-2xl border border-white/15 shadow-2xl bg-night"
-        />
-      </div>
-    </div>
-  </dialog>
-
   <style>
-    /* 手風琴展開平滑微動畫 */
-    details.course-accordion[open] > .course-content {
+    /* 手風琴展開平滑微動畫（循環課程與工作坊共用；工作坊標記在子元件內，故用 :global） */
+    :global(details.course-accordion[open] > .course-content) {
       animation: accordionSlideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @keyframes accordionSlideDown {
@@ -951,32 +591,10 @@ const courseSections = [
         transform: translateY(0);
       }
     }
-
-    /* 海報 Lightbox 遮罩與背景鎖捲動 */
-    dialog.poster-lightbox::backdrop {
-      background: color-mix(in srgb, var(--color-night-deep) 88%, transparent);
-      backdrop-filter: blur(6px);
-    }
-    dialog.poster-lightbox[open] {
-      animation: lightboxFadeIn 0.2s ease-out;
-    }
-    @keyframes lightboxFadeIn {
-      from {
-        opacity: 0;
-        transform: scale(0.97);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1);
-      }
-    }
-    :global(body:has(dialog.poster-lightbox[open])) {
-      overflow: hidden;
-    }
   </style>
 
   <script is:inline>
-    // 手風琴互斥模式（Accordion Mode）＋ 海報點擊放大 Lightbox
+    // 手風琴互斥模式（Accordion Mode）：循環課程與工作坊各一個容器（工作坊容器在子元件內，仍可用 id 找到）
     document.addEventListener('DOMContentLoaded', () => {
       ['courses-accordion-container', 'workshops-accordion-container'].forEach((containerId) => {
         const container = document.getElementById(containerId);
@@ -995,47 +613,6 @@ const courseSections = [
           });
         });
       });
-
-      const dialog = document.getElementById('poster-lightbox');
-      const img = document.getElementById('poster-lightbox-img');
-      const titleEl = document.getElementById('poster-lightbox-title');
-      const rawLink = document.getElementById('poster-lightbox-open-raw');
-      const closeBtn = document.getElementById('poster-lightbox-close');
-      const canUseDialog = Boolean(
-        dialog && typeof dialog.showModal === 'function' && img instanceof HTMLImageElement
-      );
-
-      document.querySelectorAll('.workshop-poster-trigger').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const src = btn.getAttribute('data-poster-src');
-          if (!src) return;
-
-          // Safari 14–15.3 不支援原生 <dialog>.showModal()，改為另開原圖降級呈現
-          if (!canUseDialog) {
-            window.open(src, '_blank', 'noopener,noreferrer');
-            return;
-          }
-
-          const alt = btn.getAttribute('data-poster-alt') || '';
-          const title = btn.getAttribute('data-poster-title') || alt;
-
-          img.src = src;
-          img.alt = alt;
-          if (titleEl) titleEl.textContent = title;
-          if (rawLink instanceof HTMLAnchorElement) rawLink.href = src;
-
-          dialog.showModal();
-        });
-      });
-
-      if (canUseDialog) {
-        closeBtn?.addEventListener('click', () => dialog.close());
-        dialog.addEventListener('click', (event) => {
-          if (event.target === dialog) {
-            dialog.close();
-          }
-        });
-      }
     });
   </script>
 </Layout>
