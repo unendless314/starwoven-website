@@ -74,7 +74,7 @@ const workshops = defineCollection({
   schema: ({ image }) => {
     const media = z
       .object({
-        type: z.enum(['youtube', 'image']),
+        type: z.enum(['youtube', 'image'], { error: '宣傳媒體必須選 YouTube 網址或宣傳圖片' }),
         url: blank(z.string().optional()),
         src: blank(image().optional()),
       })
@@ -84,13 +84,28 @@ const workshops = defineCollection({
         const hasSrc = value.src !== undefined;
         const conflict = () =>
           ctx.addIssue({ code: 'custom', path: ['media'], message: '宣傳媒體只能二選一（YouTube 網址或宣傳圖片）' });
-        // 兩者都有、或 type 與實際填的欄位不一致，都是互斥被破壞
+        const mismatch = () =>
+          ctx.addIssue({
+            code: 'custom',
+            path: ['media'],
+            message: '宣傳媒體的 type 與填寫的欄位不符（YouTube 對應 url、圖片對應 src）',
+          });
+        // 兩者都有：互斥被破壞
         if (hasUrl && hasSrc) return conflict();
-        if (value.type === 'youtube' && hasSrc) return conflict();
-        if (value.type === 'image' && hasUrl) return conflict();
-        // YouTube 只收 Shorts：schema 與後台 pattern 用同一條正規式（先 trim 再測）
-        if (hasUrl && !YOUTUBE_SHORTS_PATTERN.test(url)) {
-          ctx.addIssue({ code: 'custom', path: ['media', 'url'], message: YOUTUBE_SHORTS_HINT });
+        // type 與實際填的欄位不一致：同樣是互斥被破壞
+        if (value.type === 'youtube' && hasSrc) return mismatch();
+        if (value.type === 'image' && hasUrl) return mismatch();
+        // type 宣告了，對應的值就不能缺（youtube 要網址、image 要圖片）
+        if (value.type === 'youtube') {
+          if (!hasUrl) {
+            ctx.addIssue({ code: 'custom', path: ['media', 'url'], message: '宣傳媒體選了 YouTube 就必須填 Shorts 網址' });
+          } else if (!YOUTUBE_SHORTS_PATTERN.test(url)) {
+            // YouTube 只收 Shorts：schema 與後台 pattern 用同一條正規式（先 trim 再測）
+            ctx.addIssue({ code: 'custom', path: ['media', 'url'], message: YOUTUBE_SHORTS_HINT });
+          }
+        }
+        if (value.type === 'image' && !hasSrc) {
+          ctx.addIssue({ code: 'custom', path: ['media', 'src'], message: '宣傳媒體選了圖片就必須上傳圖片' });
         }
       });
 

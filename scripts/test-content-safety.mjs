@@ -177,7 +177,17 @@ const workshopMustFail = [
   [
     '宣傳媒體 type 為圖片卻填了 YouTube 網址',
     `${WORKSHOP_MIN}media:\n  type: image\n  url: https://www.youtube.com/shorts/dQw4w9WgXcQ\n`,
-    '宣傳媒體只能二選一',
+    '宣傳媒體的 type 與填寫的欄位不符',
+  ],
+  [
+    '宣傳媒體選了 YouTube 卻沒填網址',
+    `${WORKSHOP_MIN}media:\n  type: youtube\n`,
+    '宣傳媒體選了 YouTube 就必須填 Shorts 網址',
+  ],
+  [
+    '宣傳媒體選了圖片卻沒上傳圖片',
+    `${WORKSHOP_MIN}media:\n  type: image\n`,
+    '宣傳媒體選了圖片就必須上傳圖片',
   ],
   [
     'YouTube 網址不是 YouTube',
@@ -215,7 +225,7 @@ const workshopMustFail = [
 /** 應通過的工作坊案例：[名稱, [[檔名, frontmatter], ...]] */
 const workshopMustPass = [
   [
-    '副標與標籤留空（空字串與純空白）',
+    '副標與標籤留空（空字串與純空白）；不填媒體',
     [
       ['subtitle-empty', `title: 測試工作坊\n${WORKSHOP_MIN}subtitle: ''\n`],
       ['badge-whitespace', `title: 測試工作坊\n${WORKSHOP_MIN}badge: '   '\n`],
