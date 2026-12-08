@@ -28,9 +28,11 @@ const sorted = (await getCollection('workshops')).sort(
  */
 const cards = await Promise.all(
   sorted.map(async (entry) => {
+    // 學習重點：濾掉只有空白字元的項目，避免頁面出現沒有文字的項目
+    const highlights = entry.data.highlights?.filter((item) => item.trim() !== '') ?? [];
     const media = entry.data.media;
     if (media?.type === 'youtube') {
-      return { entry, youtubeId: parseYoutubeId(media.url ?? ''), poster: null };
+      return { entry, highlights, youtubeId: parseYoutubeId(media.url ?? ''), poster: null };
     }
     if (media?.type === 'image' && media.src) {
       const image = await getImage({ src: media.src, widths: POSTER_WIDTHS, sizes: POSTER_SIZES });
@@ -38,9 +40,14 @@ const cards = await Promise.all(
         .map((item) => ({ url: item.url, width: Number.parseInt(item.descriptor ?? '', 10) }))
         .filter((item) => Number.isFinite(item.width))
         .sort((a, b) => b.width - a.width)[0];
-      return { entry, youtubeId: null, poster: { src: media.src, widestUrl: widest?.url ?? image.src } };
+      return {
+        entry,
+        highlights,
+        youtubeId: null,
+        poster: { src: media.src, widestUrl: widest?.url ?? image.src },
+      };
     }
-    return { entry, youtubeId: null, poster: null };
+    return { entry, highlights, youtubeId: null, poster: null };
   }),
 );
 ---
@@ -245,14 +252,14 @@ const cards = await Promise.all(
                       </p>
                     </div>
 
-                    {/* 學習重點 Highlights */}
-                    {data.highlights && (
+                    {/* 學習重點 Highlights（空清單或只有空白項目時不輸出） */}
+                    {card.highlights.length > 0 && (
                       <div>
                         <div class="text-[11px] font-bold text-emphasis mb-1 tracking-wider">
                           ✦ 學習重點 Highlights
                         </div>
                         <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-body">
-                          {data.highlights.map((h) => (
+                          {card.highlights.map((h) => (
                             <li class="flex items-center gap-2">
                               <span class="w-1.5 h-1.5 rounded-full bg-accent-blue dark:bg-moon-blue shrink-0"></span>
                               <span>{h}</span>
@@ -262,8 +269,8 @@ const cards = await Promise.all(
                       </div>
                     )}
 
-                    {/* 兩日課綱區塊（若有兩日獨立主題） */}
-                    {data.schedule && (
+                    {/* 兩日課綱區塊（若有兩日獨立主題；空清單時不輸出） */}
+                    {data.schedule && data.schedule.length > 0 && (
                       <div>
                         <div class="text-[11px] font-bold text-emphasis mb-1.5 tracking-wider">
                           ✦ 課綱主題規劃 Schedule

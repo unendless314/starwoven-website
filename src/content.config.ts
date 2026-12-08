@@ -44,6 +44,19 @@ const requiredText = (label: string) =>
     z.string({ error: `${label}必填` }).min(1, `${label}不可為空`),
   );
 
+/**
+ * 排序（order）：接受數字或數字字串；布林值等誤寫直接建置失敗。
+ * 不用 z.coerce.number()，否則 order: false 會被轉成 0 而誤排到最前面。
+ */
+const orderNumber = z
+  .custom<number>(
+    (value) =>
+      (typeof value === 'number' && Number.isFinite(value)) ||
+      (typeof value === 'string' && /^\d+$/.test(value.trim())),
+    { error: '排序必須是數字' },
+  )
+  .transform((value) => Number(value));
+
 const blog = defineCollection({
   // 只收 .md：.mdx 可在建置時執行程式（CMS 規格書第六節第 1 點）
   loader: glob({ pattern: '**/*.md', base: pathToFileURL(BLOG_DIR) }),
@@ -82,12 +95,13 @@ const workshops = defineCollection({
         const url = value.url?.trim() ?? '';
         const hasUrl = url.length > 0;
         const hasSrc = value.src !== undefined;
+        // 路徑相對於 media 物件本身（外層 z.object 會再接上 media 前綴）
         const conflict = () =>
-          ctx.addIssue({ code: 'custom', path: ['media'], message: '宣傳媒體只能二選一（YouTube 網址或宣傳圖片）' });
+          ctx.addIssue({ code: 'custom', path: [], message: '宣傳媒體只能二選一（YouTube 網址或宣傳圖片）' });
         const mismatch = () =>
           ctx.addIssue({
             code: 'custom',
-            path: ['media'],
+            path: [],
             message: '宣傳媒體的 type 與填寫的欄位不符（YouTube 對應 url、圖片對應 src）',
           });
         // 兩者都有：互斥被破壞
@@ -98,14 +112,14 @@ const workshops = defineCollection({
         // type 宣告了，對應的值就不能缺（youtube 要網址、image 要圖片）
         if (value.type === 'youtube') {
           if (!hasUrl) {
-            ctx.addIssue({ code: 'custom', path: ['media', 'url'], message: '宣傳媒體選了 YouTube 就必須填 Shorts 網址' });
+            ctx.addIssue({ code: 'custom', path: ['url'], message: '宣傳媒體選了 YouTube 就必須填 Shorts 網址' });
           } else if (!YOUTUBE_SHORTS_PATTERN.test(url)) {
             // YouTube 只收 Shorts：schema 與後台 pattern 用同一條正規式（先 trim 再測）
-            ctx.addIssue({ code: 'custom', path: ['media', 'url'], message: YOUTUBE_SHORTS_HINT });
+            ctx.addIssue({ code: 'custom', path: ['url'], message: YOUTUBE_SHORTS_HINT });
           }
         }
         if (value.type === 'image' && !hasSrc) {
-          ctx.addIssue({ code: 'custom', path: ['media', 'src'], message: '宣傳媒體選了圖片就必須上傳圖片' });
+          ctx.addIssue({ code: 'custom', path: ['src'], message: '宣傳媒體選了圖片就必須上傳圖片' });
         }
       });
 
@@ -131,7 +145,7 @@ const workshops = defineCollection({
           .optional(),
       ),
       media: blank(media.optional()),
-      order: blank(z.coerce.number().optional()),
+      order: blank(orderNumber.optional()),
     });
   },
 });

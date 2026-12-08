@@ -122,4 +122,4 @@ collections:
                 label: 宣傳圖片
                 widget: image
                 accept: .jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic
-      - { name: order, label: 排序, widget: number, required: false }
+      # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填

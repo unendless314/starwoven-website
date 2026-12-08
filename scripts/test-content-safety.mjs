@@ -216,6 +216,11 @@ const workshopMustFail = [
     '費用不可為空',
   ],
   [
+    '排序是布林值（不可被轉成 0／1）',
+    `title: 測試工作坊\n${WORKSHOP_MIN}order: false\n`,
+    '排序必須是數字',
+  ],
+  [
     '課綱有一項但日期為空',
     `${WORKSHOP_MIN}schedule:\n  - day: ''\n    topic: 測試主題\n`,
     '課綱日期不可為空',
