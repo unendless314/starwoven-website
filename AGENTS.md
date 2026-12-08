@@ -10,7 +10,7 @@ pre-build planning repo and is obsolete.
 
 - Stack: **Astro ^7.4.5**（Node ≥ 22.23.4；DEC-081） (`output: 'static'`) + **Tailwind CSS v4** via
   `@tailwindcss/vite` (CSS-first config in `src/styles/global.css`; no
-  `tailwind.config.*`). No JS framework；部落格內容由 Sveltia CMS（`public/admin/`，鎖定 0.271.2）維護於並排內容 repo `../starwoven-content`。
+  `tailwind.config.*`). No JS framework；部落格內容由 Sveltia CMS（`public/admin/`，鎖定 5.6.7）維護於並排內容 repo `../starwoven-content`。
 - **`@astrojs/node` (standalone) adapter** since DEC-073: every page is still
   prerendered; the only on-demand routes are `POST /api/tarot/reading` and
   `POST /api/astro-cards/reading` (`prerender = false`). Build output is `dist/client/`（static）＋`dist/server/`（Node）.
@@ -156,7 +156,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - 業主實拍原圖放 `design-assets/raw-photos/{team,courses,workshops,events}/`
   （git-ignored except `.gitkeep`）。
 - No image ships without a human having eyeballed it.
-- **CMS 上傳圖片規則（`public/admin/config.yml`，Sveltia 0.271.2）**：
+- **CMS 上傳圖片規則（`public/admin/config.yml`，Sveltia 5.6.7）**：
   - 瀏覽器端轉檔與上限：單檔上限 **2 MB**（`max_file_size: 2000000`）、最大寬度 **1920**、**WebP Q85**。
   - 封面欄位 `accept` 僅允許 JPG／JPEG、PNG、WebP、HEIC（後台直接擋 GIF／SVG）。
   - 內文欄位不支援 `accept`，改以建置檢查擋下內文 `.gif`／`.svg`；後台獨立素材庫無檔案類型過濾，教學規定不得從素材庫上傳 GIF／SVG（圖片一律從文章欄位插入）。
