@@ -27,6 +27,7 @@ const tempRoot = mkdtempSync(join(tmpdir(), 'starwoven-content-test-'));
 const blogDir = join(tempRoot, 'blog');
 cpSync(sourceBlogDir, blogDir, { recursive: true });
 const workshopsDir = join(tempRoot, 'workshops');
+const meetupsDir = join(tempRoot, 'meetups');
 
 const astroBin = join(root, 'node_modules/astro/bin/astro.mjs');
 // 每次執行用唯一檔名，且只寫入不存在的檔案、只刪自己建立的檔案：絕不碰到同名的真實文章
@@ -138,24 +139,25 @@ const WORKSHOP_MIN =
 /** 工作坊測試用的海報圖檔名（自正式部落格圖片位元組複製，只為讓 image() 有檔案可指） */
 const WORKSHOP_POSTER = 'workshop-test-poster.webp';
 
-/** 寫入暫存工作坊內容檔；只寫入不存在的檔案（flag 'wx'），檔名帶測試前綴 */
-function writeWorkshop(slug, frontmatter) {
-  mkdirSync(workshopsDir, { recursive: true });
-  const f = join(workshopsDir, `${slug}.md`);
+/** 寫入暫存 collection 內容檔；只寫入不存在的檔案（flag 'wx'） */
+function writeEntry(dir, slug, frontmatter) {
+  mkdirSync(dir, { recursive: true });
+  const f = join(dir, `${slug}.md`);
   writeFileSync(f, `---\n${MARKER}\n${frontmatter}---\n\n`, { flag: 'wx' });
   created.add(f);
 }
 
-/** 移除暫存工作坊資料夾（模擬「刪光最後一筆後資料夾從內容 repo 消失」） */
-function resetWorkshopsDir() {
-  rmSync(workshopsDir, { recursive: true, force: true });
-}
+/** 寫入暫存工作坊內容檔 */
+const writeWorkshop = (slug, frontmatter) => writeEntry(workshopsDir, slug, frontmatter);
 
-/** 放一支海報圖到暫存工作坊的 images/，供媒體圖片案例指涉（不是 fixture，cleanup 不刪它） */
-function seedWorkshopPoster() {
-  const dir = join(workshopsDir, 'images');
-  mkdirSync(dir, { recursive: true });
-  cpSync(join(sourceBlogDir, 'images', 'blog-a-akashic-light-v1.webp'), join(dir, WORKSHOP_POSTER));
+/** 移除暫存資料夾（模擬「刪光最後一筆後資料夾從內容 repo 消失」） */
+const resetDir = (dir) => rmSync(dir, { recursive: true, force: true });
+
+/** 放一張測試圖到暫存 collection 的 images/（自正式部落格圖片位元組複製，不是 fixture，cleanup 不刪它） */
+function seedImage(dir, filename) {
+  const imagesDir = join(dir, 'images');
+  mkdirSync(imagesDir, { recursive: true });
+  cpSync(join(sourceBlogDir, 'images', 'blog-a-akashic-light-v1.webp'), join(imagesDir, filename));
 }
 
 /**
@@ -251,6 +253,62 @@ const workshopMustPass = [
       [
         'shorts',
         `title: 測試工作坊\n${WORKSHOP_MIN}media:\n  type: youtube\n  url: https://www.youtube.com/shorts/dQw4w9WgXcQ?feature=share\n`,
+      ],
+    ],
+  ],
+];
+
+// ==========================================
+// 實體交流會 collection（CMS 規格書第五節第 3 小節；courses-cms-plan 第三節）
+// ==========================================
+
+/** 交流會測試用的照片檔名 */
+const MEETUP_PHOTO = 'meetup-test-photo.webp';
+
+/** 交流會測試用的最小合法 frontmatter */
+const MEETUP_MIN = 'title: 測試交流會\nfee: 300元 / 人\ndescription: 測試說明\n';
+
+/** 寫入暫存交流會內容檔 */
+const writeMeetup = (slug, frontmatter) => writeEntry(meetupsDir, slug, frontmatter);
+
+/** 應讓建置失敗的交流會案例：[名稱, frontmatter, 錯誤訊息須包含的字] */
+const meetupMustFail = [
+  [
+    '交流會場次物件缺時間',
+    `${MEETUP_MIN}sessions:\n  - date: 1/2（六）\n`,
+    '場次時間必填',
+  ],
+  [
+    '交流會缺說明',
+    'title: 測試交流會\nfee: 300元 / 人\n',
+    '說明必填',
+  ],
+  [
+    '交流會費用為純空白',
+    "title: 測試交流會\nfee: '   '\ndescription: 測試說明\n",
+    '費用不可為空',
+  ],
+];
+
+/** 應通過的交流會案例：[名稱, [[檔名, frontmatter], ...]] */
+const meetupMustPass = [
+  [
+    '交流會只填必填欄位（無場次、無照片、無主題、無附註）',
+    [['minimal', MEETUP_MIN]],
+  ],
+  [
+    '交流會費用附註留空（空字串與純空白）',
+    [
+      ['note-empty', `${MEETUP_MIN}note: ''\n`],
+      ['note-whitespace', `${MEETUP_MIN}note: '   '\n`],
+    ],
+  ],
+  [
+    '完整的一筆交流會（費用附註、主題、場次、照片、排序）',
+    [
+      [
+        'complete',
+        `${MEETUP_MIN}note: 學員免費參加\ntopics:\n  - 占星\n  - 八字\nsessions:\n  - date: 1/2（六）\n    time: 時段待公布\nimage: images/${MEETUP_PHOTO}\norder: 1\n`,
       ],
     ],
   ],
@@ -430,7 +488,7 @@ try {
 
   // ---- 工作坊：建置案例 ----
   // 沒有 workshops/ 目錄：整區零筆是合法狀態，建置必須成功，頁面顯示籌備句
-  resetWorkshopsDir();
+  resetDir(workshopsDir);
   {
     const { code, out } = build();
     const html = code === 0 ? coursesPage() : '';
@@ -443,7 +501,7 @@ try {
     );
   }
   // 有空的 workshops/（裡面沒有 .md）：建置必須成功，頁面顯示籌備句
-  resetWorkshopsDir();
+  resetDir(workshopsDir);
   mkdirSync(workshopsDir, { recursive: true });
   {
     const { code, out } = build();
@@ -457,7 +515,7 @@ try {
     );
   }
 
-  seedWorkshopPoster();
+  seedImage(workshopsDir, WORKSHOP_POSTER);
 
   for (const [name, frontmatter, expected] of workshopMustFail) {
     cleanupFixtures();
@@ -582,6 +640,47 @@ try {
         report(problems.length === 0, '正式內容：海報 srcset／sizes／data-poster-src 正確', problems.join('、'));
       }
     }
+  }
+
+  // ---- 實體交流會：建置案例 ----
+  // 沒有 meetups/ 目錄：整區零筆是合法狀態，建置必須成功
+  cleanupFixtures();
+  resetDir(meetupsDir);
+  {
+    const { code, out } = build();
+    report(
+      code === 0,
+      '應通過：沒有 meetups/ 目錄（整區零筆不影響建置）',
+      code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`,
+    );
+  }
+  // 有空的 meetups/（裡面沒有 .md）：建置必須成功
+  resetDir(meetupsDir);
+  mkdirSync(meetupsDir, { recursive: true });
+  {
+    const { code, out } = build();
+    report(
+      code === 0,
+      '應通過：meetups/ 存在但沒有 .md（整區零筆不影響建置）',
+      code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`,
+    );
+  }
+
+  seedImage(meetupsDir, MEETUP_PHOTO);
+
+  for (const [name, frontmatter, expected] of meetupMustFail) {
+    cleanupFixtures();
+    writeMeetup('zz-meetup-test', frontmatter);
+    const { code, out } = build();
+    const ok = code !== 0 && out.includes(expected);
+    report(ok, `應失敗：${name}`, ok ? '' : `exit=${code}，輸出未含「${expected}」\n${out.slice(-800)}`);
+  }
+
+  for (const [name, files] of meetupMustPass) {
+    cleanupFixtures();
+    for (const [slug, frontmatter] of files) writeMeetup(slug, frontmatter);
+    const { code, out } = build();
+    report(code === 0, `應通過：${name}`, code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`);
   }
 
   for (const [name, body, expected] of mustFail) {

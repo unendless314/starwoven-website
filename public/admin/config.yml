@@ -123,3 +123,36 @@ collections:
                 widget: image
                 accept: .jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic
       # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填
+  - name: meetups
+    label: 實體交流會
+    label_singular: 交流會
+    folder: /meetups
+    create: true
+    extension: md
+    format: frontmatter
+    media_folder: images
+    public_folder: images
+    # 檔名由系統產生（12 碼十六進位），編輯者不能改（撞名時後端自動加 -數字）
+    slug:
+      template: '{{uuid_short}}'
+      editable: false
+    reorder: true
+    fields:
+      - { name: title, label: 標題, widget: string }
+      - { name: fee, label: 費用, widget: string }
+      - { name: note, label: 費用附註, widget: string, required: false }
+      - { name: topics, label: 主題, widget: list, required: false }
+      - name: sessions
+        label: 場次
+        widget: list
+        required: false
+        fields:
+          - { name: date, label: 日期, widget: string }
+          - { name: time, label: 時間, widget: string }
+      - { name: description, label: 說明, widget: text }
+      - name: image
+        label: 照片
+        widget: image
+        required: false
+        accept: .jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic
+      # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填

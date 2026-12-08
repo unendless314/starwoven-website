@@ -10,6 +10,7 @@ const WEBSITE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT_DIR = resolve(WEBSITE_ROOT, process.env.CONTENT_DIR ?? '../starwoven-content');
 const BLOG_DIR = resolve(CONTENT_DIR, 'blog');
 const WORKSHOPS_DIR = resolve(CONTENT_DIR, 'workshops');
+const MEETUPS_DIR = resolve(CONTENT_DIR, 'meetups');
 
 // 防呆：目錄不存在或非目錄時，glob 只會警告並產出零篇文章，必須改為建置失敗
 if (!existsSync(BLOG_DIR) || !statSync(BLOG_DIR).isDirectory()) {
@@ -150,4 +151,34 @@ const workshops = defineCollection({
   },
 });
 
-export const collections = { blog, workshops };
+/**
+ * 實體交流會（CMS 規格書第五節第 3 小節、courses-cms-plan 第三節）。
+ * 場次（日期、時間皆自由文字）、照片、主題與費用附註皆選填；
+ * 沒有任何一筆是合法狀態（整區籌備中），故目錄不存在或沒有 .md 都不視為錯誤。
+ */
+const meetups = defineCollection({
+  // 只收 .md（CMS 規格書第六節第 1 點）
+  loader: glob({ pattern: '**/*.md', base: pathToFileURL(MEETUPS_DIR) }),
+  schema: ({ image }) =>
+    z.object({
+      title: requiredText('標題'),
+      fee: requiredText('費用'),
+      note: blank(z.string().optional()),
+      topics: blank(z.array(z.string()).optional()),
+      sessions: blank(
+        z
+          .array(
+            z.object({
+              date: requiredText('場次日期'),
+              time: requiredText('場次時間'),
+            }),
+          )
+          .optional(),
+      ),
+      description: requiredText('說明'),
+      image: blank(image().optional()),
+      order: blank(orderNumber.optional()),
+    }),
+});
+
+export const collections = { blog, workshops, meetups };
