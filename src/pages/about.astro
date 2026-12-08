@@ -9,7 +9,7 @@ import CTAButton from '../components/CTAButton.astro';
 // ==========================================
 
 // 【1. 品牌故事氛圍插圖】
-const imgAboutBrand = '/assets/about-a-brand-story-v1.webp'; // 關於-A：品牌故事氛圍插圖（Canva 原版 w=447, h=517，手繪命理師團隊與星靈織語）
+const imgAboutBrand = '/assets/about-a-brand-story-v2.webp'; // 關於-A：品牌故事氛圍插圖（1103×1426，抱團取暖・知識傳承星空插圖）
 
 // 【2. 創辦人形象照（2位）】
 const imgFounderYien = '/assets/about-b-founder-yien-v1.webp';      // 關於-B：創辦人若然形象照（Canva 原版 269×269 圓形頭像）
@@ -226,18 +226,18 @@ const members: Person[] = [
           </div>
         </div>
 
-        <!-- 右側：品牌故事氛圍插圖（留圖槽 關於-A，Canva 原版 w=447, h=517） -->
+        <!-- 右側：品牌故事氛圍插圖（留圖槽 關於-A，1103×1426） -->
         <div class="lg:col-span-5">
-          <div class="relative w-full aspect-[447/517] rounded-3xl overflow-hidden border-2 border-line-strong shadow-md bg-gradient-to-br from-accent-blue/15 via-[#B3C8E8]/10 to-star-indigo-dark/20 dark:from-star-indigo-dark/60 dark:to-night/80 group">
+          <div class="relative w-full aspect-[1103/1426] rounded-3xl overflow-hidden border-2 border-line-strong shadow-md bg-gradient-to-br from-accent-blue/15 via-[#B3C8E8]/10 to-star-indigo-dark/20 dark:from-star-indigo-dark/60 dark:to-night/80 group">
             {imgAboutBrand ? (
               <img
                 src={imgAboutBrand}
-                alt="星靈織語品牌故事插圖：命理師團隊與星空織語"
+                alt="星靈織語品牌故事插圖：抱團取暖、知識傳承星空群像"
                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
                 decoding="async"
-                width="1166"
-                height="1349"
+                width="1103"
+                height="1426"
               />
             ) : (
               <div class="flex flex-col items-center justify-center h-full p-6 text-center space-y-4">

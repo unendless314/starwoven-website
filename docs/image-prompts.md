@@ -376,9 +376,9 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 ### [關於]-[圖片 A]：品牌故事氛圍插圖（1張，已採用上線）
 
 - **版位用途**：關於我們頁面（`/about`）「我們從抱團取暖開始，現在我們想要傳承」區塊右側主視覺
-- **規格建議**：直式比例 447:517（Canva 原始規格為寬 447 × 高 517 px；原圖 1166 × 1349 px）。
-- **視覺重點**：星靈織語全體夥伴溫馨手繪水彩群像，襯托深邃星空、星座輪盤、塔羅牌、靈性白狐與光之織語，象徵「星靈織語，織起人與人的連結，也讓每一道光持續傳下去」。
-- **對應檔案**：`about-a-brand-story-v1.webp`（由 `design-assets/raw-photos/team/介紹命理師封面.png` 轉換為 WebP Q85，檔案大小 388.4 KB，保留完整背景）。
+- **規格建議**：直式比例（現行 v2 原圖 1103 × 1426 px；舊版 v1 原圖 1166 × 1349 px）。
+- **視覺重點**：星空拱門下星靈織語夥伴與貓狗圍坐光環「抱團取暖・知識傳承」插圖，象徵「在星靈織語，我們不只學習，更彼此支持、共同前行」。
+- **對應檔案**：`about-a-brand-story-v2.webp`（2026-12-08 依業主指示更新；由 `design-assets/raw-photos/team/抱團取暖.png` 轉換為 WebP Q85，檔案大小 376.6 KB，保留完整比例；舊版 `about-a-brand-story-v1.webp` 暫保留）。
 
 ---
 
@@ -529,7 +529,8 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 | `服務-I` | 亢達里尼靈氣 (v1) | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 薄荷翡翠綠光蛇盤繞金光柱與粉蓮花 | 202100658325472 | 採用上架 | 去背 + WebP Q85 | `services-i-kundalini-reiki-v1.webp` |
 | `服務-J` | 靈擺調頻 (v1) | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 雙指銀鏈雙尖紫水晶柱與弧形金光 | 44320477463172 | 採用上架 | 去背（弧形金光與星芒補回）+ WebP Q85 | `services-j-pendulum-v1.webp` |
 | `服務-K` | 脈輪檢測 (v1) | 2026-12-04 | ComfyUI (Flux.3 Klein Distilled T2I) | 冥想人形七輪與金色同心光環水彩 | 773207160479962 | 採用上架 | 去背（金色光環與星點補回、陰影清理）+ WebP Q85 | `services-k-chakra-v1.webp` |
-| `關於-A` | 品牌故事氛圍插圖 (v1) | 2026-10-09 | 業主提供 (Canva) | 手繪全彩命理師團隊群像與星光織語 | - | 採用上架 | 轉 WebP Q85 (保留背景) | `about-a-brand-story-v1.webp` |
+| `關於-A` | 品牌故事氛圍插圖 (v1) | 2026-10-09 | 業主提供 (Canva) | 手繪全彩命理師團隊群像與星光織語 | - | 已被 v2 取代 | 轉 WebP Q85 (保留背景) | `about-a-brand-story-v1.webp` |
+| `關於-A` | 品牌故事氛圍插圖 (v2) | 2026-12-08 | 業主提供 (AI 繪圖) | 星空拱門下夥伴與貓狗圍坐「抱團取暖・知識傳承」 | - | 採用上架 | 轉 WebP Q85 (1103×1426，376.6 KB，保留原比例) | `about-a-brand-story-v2.webp` |
 | `關於-B` | 若然 創辦人形象照 | 2026-10-02 | 業主實拍 | 創辦人個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-b-founder-yien-v1.webp` |
 | `關於-C` | 皮皮 創辦人形象照 | 2026-10-02 | 業主實拍 | 創辦人個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-c-founder-pipi-v1.webp` |
 | `關於-D` | 達達 夥伴形象照 | 2026-10-02 | 業主實拍 | 夥伴個人頭像 | - | 採用上架 | EXIF校正 + 轉 WebP Q85 | `about-d-member-daxin-v1.webp` |
