@@ -552,11 +552,12 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 | `專欄-C` | 靈氣與七脈輪 (v1) | 2026-09-30 | ComfyUI (Z-Image-Turbo) | 冥想人體光影七脈輪彩虹能量 | 423006888875148 | 採用上架 | 轉 WebP Q85 (保留背景) | `blog-c-reiki-chakras-v1.webp` |
 | `專欄-D` | 日常能量急救包 (v1) | 2026-09-30 | ComfyUI (Z-Image-Turbo) | 雙手捧托翡翠綠粉金能量光晨光 | 965541644548421 | 採用上架 | 轉 WebP Q85 (保留背景) | `blog-d-reiki-healing-v1.webp` |
 | `專欄-E` | 塔羅心靈之鏡 (v1) | 2026-09-30 | ComfyUI (Z-Image-Turbo) | 古典靈性鏡面倒映塔羅牌星盤 | 188810271202554 | 採用上架 | 轉 WebP Q85 (保留背景) | `blog-e-tarot-mirror-v1.webp` |
-| `公告-202610-A` | 聖誕節交換禮物週年慶 (v1) | 2026-10-09 | Canva | 聖誕樹禮物塔羅牌週年慶活動海報 | - | 採用上架 | 轉 WebP Q85 (896×1152) | `home-announcement-202610-christmas-v1.webp` |
-| `公告-202610-B` | 星靈實習生招募 (v1) | 2026-10-09 | Canva | 星空月亮以技能換技能培訓招募海報 | - | 採用上架 | 轉 WebP Q85 (896×1152) | `home-announcement-202610-intern-v1.webp` |
-| `公告-202611-A` | 2026 年底市集預告 (v1) | 2026-11-08 | 業主提供 | 夜空水晶塔羅四市集場次與服務項目海報 | - | 採用上架 | 轉 WebP Q85 (825×1024，原尺寸) | `home-announcement-202611-market-v1.webp` |
+| `公告-202610-A` | 聖誕節交換禮物週年慶 (v1) | 2026-10-09 | Canva | 聖誕樹禮物塔羅牌週年慶活動海報 | - | 已下架（2026-12-08，實體檔保留） | 轉 WebP Q85 (896×1152) | `home-announcement-202610-christmas-v1.webp` |
+| `公告-202610-B` | 星靈實習生招募 (v1) | 2026-10-09 | Canva | 星空月亮以技能換技能培訓招募海報 | - | 已下架（2026-12-08，實體檔保留） | 轉 WebP Q85 (896×1152) | `home-announcement-202610-intern-v1.webp` |
+| `公告-202611-A` | 2026 年底市集預告 (v1) | 2026-11-08 | 業主提供 | 夜空水晶塔羅四市集場次與服務項目海報 | - | 已下架（2026-12-08，實體檔保留） | 轉 WebP Q85 (825×1024，原尺寸) | `home-announcement-202611-market-v1.webp` |
 | `公告-202611-B` | 年度流年塔羅 (v1) | 2026-11-08 | 業主提供 | 太陽牌粉紫星空年度報告內容與費用海報 | - | 採用上架 | 轉 WebP Q85 (1024×1536，原尺寸) | `home-announcement-202611-annual-tarot-v1.webp` |
 | `公告-202611-C` | 奧剛塔手作課 (v1) | 2026-11-17 | 業主提供 | 星空紫水晶金字塔奧剛塔手作課日期費用名額海報 | - | 採用上架 | 轉 WebP Q85 (1122×1402，原尺寸，4:5) | `home-announcement-202611-orgonite-v1.webp` |
+| `公告-202612-A` | 招募星靈夥伴 (v1) | 2026-12-08 | 業主提供 | 星空黑貓九大主題課程招募星靈夥伴海報 | - | 採用上架 | 轉 WebP Q85 (896×1152，原尺寸，286.6 KB) | `home-announcement-202612-recruit-v1.webp` |
 | `共用-B` | 社群分享圖候選 00039 | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 漩渦星系與金色星座連線（初版提示詞） | 974073409220626 | 淘汰：中央漩渦過亮，不利疊字 | 原圖已刪除（使用者指示，未移至 rejected） | `z-image-turbo_00039_.png` |
 | `共用-B` | 社群分享圖候選 00040 | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 兩側雲與燙金線、中央留空 | 958450086481488 | 淘汰：左右鏡像、偏套版 | 原圖已刪除（使用者指示，未移至 rejected） | `z-image-turbo_00040_.png` |
 | `共用-B` | 社群分享圖候選 00041 | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 同上 | 85263663017668 | 淘汰：上下白邊（提示詞 banner 所致） | 原圖已刪除（使用者指示，未移至 rejected） | `z-image-turbo_00041_.png` |
