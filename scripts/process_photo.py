@@ -174,6 +174,13 @@ COURSES_MAPPING = {
         "crop_box": (0, 80, 386, 466),     # 正方/4:3 聚會全景
         "target_size": (600, 600),
     },
+    "占卜交流會.jpg": {
+        "output": "courses-l-meetup-divination-v1.webp",
+        "code": "課程-L",
+        "name": "實體占卜交流會現場照",
+        "crop_box": (0, 240, 960, 1200),   # 正方形 1:1 聚焦學員與桌上牌陣、牌盒
+        "target_size": (600, 600),
+    },
 }
 
 def process_photo(input_path, output_name, crop_box=None, target_size=None, quality=85):
