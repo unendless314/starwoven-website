@@ -4,19 +4,19 @@ import CTAButton from '../components/CTAButton.astro';
 
 // ==========================================
 // 課程與活動圖片素材路徑配置（ComfyUI 生圖或取得真圖後填入）
-// 若為空字串，將自動呈現精美手繪風格 SVG 佔位符與代碼標籤
+// 若為空字串，將自動呈現精美手繪風格 SVG 佔位符
 // ==========================================
 
 // 【1. 循環課程現場照片（5張）】
-const imgCourseAkashic = '/assets/courses-a-akashic-v1.webp';    // 課程-A：光與阿卡西紀錄現場照片
-const imgCourseAstrology = '/assets/courses-b-astrology-v1.webp';  // 課程-B：占星循環班現場照片
-const imgCourseWaite = '/assets/courses-c-waite-v1.webp';      // 課程-C：偉特塔羅循環班現場照片
-const imgCourseReiki = '/assets/courses-d-reiki-v1.webp';      // 課程-D：七脈輪與靈氣現場照片
-const imgCourseThoth = '/assets/courses-e-thoth-v1.webp';      // 課程-E：托特塔羅循環班現場照片
+const imgCourseAkashic = '/assets/courses-a-akashic-v1.webp';    // 光與阿卡西紀錄現場照片
+const imgCourseAstrology = '/assets/courses-b-astrology-v1.webp';  // 占星循環班現場照片
+const imgCourseWaite = '/assets/courses-c-waite-v1.webp';      // 偉特塔羅循環班現場照片
+const imgCourseReiki = '/assets/courses-d-reiki-v1.webp';      // 七脈輪與靈氣現場照片
+const imgCourseThoth = '/assets/courses-e-thoth-v1.webp';      // 托特塔羅循環班現場照片
 
 // 【2. 交流會現場照片】
-const imgMeetup = '/assets/courses-g-meetup-v1.webp';                     // 課程-G：命理交流會現場照片
-const imgMeetupDivination = '/assets/courses-l-meetup-divination-v1.webp'; // 課程-L：占卜交流會現場照片
+const imgMeetup = '/assets/courses-g-meetup-v1.webp';                     // 命理交流會現場照片
+const imgMeetupDivination = '/assets/courses-l-meetup-divination-v1.webp'; // 占卜交流會現場照片
 const imgMeetupReiki = '';                                                // 靈氣交流會現場照片（待補）
 
 // 【3. 精選主題工作坊宣傳海報】
@@ -26,7 +26,6 @@ const imgWorkshopOrgonite = '/assets/home-announcement-202611-orgonite-v1.webp';
 const recurringCourses = [
   {
     id: 'mon',
-    code: '課程-D',
     day: '每週一',
     dayColor: 'bg-[#E3ECF6] text-accent-blue-deep ring-1 ring-accent-blue',
     title: '七脈輪與靈氣',
@@ -42,7 +41,6 @@ const recurringCourses = [
   },
   {
     id: 'tue',
-    code: '課程-B',
     day: '每週二',
     dayColor: 'bg-[#E8E3EF] text-[#75579C] ring-1 ring-[#9880B8]',
     title: '占星循環班',
@@ -60,7 +58,6 @@ const recurringCourses = [
   },
   {
     id: 'wed',
-    code: '課程-C',
     day: '每週三',
     dayColor: 'bg-[#DBE6EB] text-[#436A7C] ring-1 ring-[#5B8EA6]',
     title: '偉特塔羅循環班',
@@ -77,7 +74,6 @@ const recurringCourses = [
   },
   {
     id: 'thu',
-    code: '課程-A',
     day: '每週四',
     dayColor: 'bg-[#DAEBE8] text-[#3C6F66] ring-1 ring-[#58A497]',
     title: '光與阿卡西紀錄',
@@ -93,7 +89,6 @@ const recurringCourses = [
   },
   {
     id: 'fri',
-    code: '課程-E',
     day: '每週五',
     dayColor: 'bg-[#F2E2EA] text-[#9E4975] ring-1 ring-[#C27BA0]',
     title: '托特塔羅循環班',
@@ -116,7 +111,6 @@ interface MeetupSession {
 
 interface Meetup {
   id: string;
-  code?: string;
   title: string;
   fee: string;
   note?: string;
@@ -131,7 +125,6 @@ interface Meetup {
 const meetups: Meetup[] = [
   {
     id: 'metaphysics',
-    code: '課程-G',
     title: '命理交流會',
     fee: '300元 / 人',
     note: '占星循環班學員免費參加',
@@ -144,7 +137,6 @@ const meetups: Meetup[] = [
   {
     // 簡介為 AI 依業主指示草擬，待業主確認
     id: 'divination',
-    code: '課程-L',
     title: '占卜交流會',
     fee: '300元 / 次',
     note: '塔羅循環班學員免費參加',
@@ -192,7 +184,6 @@ type WorkshopMedia =
 
 interface Workshop {
   id: string;              // 僅供辨識資料，程式不讀取
-  code: string;
   title: string;
   subtitle: string;
   teacher: string;
@@ -213,7 +204,6 @@ const workshops: Workshop[] = [
     // 時間、費用、名額、截止日、講師依業主海報（2026-11-17）；簡介、學習重點、適合對象為開發者草擬，待業主確認（known-issues 第 22 項）
     // 2026-12-08 業主確認不拍短影音，以海報圖呈現
     id: 'orgonite',
-    code: '課程-K',
     title: '奧剛塔手作課',
     subtitle: '用雙手，創造屬於你的能量水晶塔',
     teacher: '黎夢老師',
@@ -351,7 +341,7 @@ const courseSections = [
                       </svg>
                     )}
                     <span class="text-xs font-semibold text-star-indigo-dark/70 dark:text-white/70 tracking-wider">
-                      {c.code}・活動現場照片
+                      活動現場照片
                     </span>
                   </div>
                 )}
@@ -533,7 +523,7 @@ const courseSections = [
                       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                     </svg>
                     <p class="text-sm font-semibold text-heading">
-                      {m.code ? `${m.code}・` : ''}{m.title}活動照
+                      {m.title}活動照
                     </p>
                     {m.imagePlaceholderHint && (
                       <p class="text-xs text-muted mt-1">
@@ -654,10 +644,6 @@ const courseSections = [
                   isReversed ? 'md:col-start-1 md:row-start-1' : 'md:col-start-2 md:row-start-1'
                 ]}>
                   <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
-                    <span class="text-xs font-bold text-emphasis tracking-wider">
-                      {w.code}
-                    </span>
-                    <span class="text-xs text-muted" aria-hidden="true">•</span>
                     <p class="text-xs sm:text-sm font-medium text-emphasis">
                       {w.subtitle}
                     </p>
@@ -758,11 +744,6 @@ const courseSections = [
                         <span class="text-xs text-white/85 font-medium tracking-wider mt-2">
                           宣傳素材籌備中
                         </span>
-                      </div>
-
-                      <!-- 底部：課程代碼 -->
-                      <div class="relative z-10 flex items-center justify-between text-xs text-white/75 border-t border-white/10 pt-1.5">
-                        <span class="font-semibold truncate">{w.code}</span>
                       </div>
                     </div>
                   )}
