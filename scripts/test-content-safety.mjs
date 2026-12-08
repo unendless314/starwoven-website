@@ -262,6 +262,14 @@ function coursesPage() {
   return existsSync(page) ? readFileSync(page, 'utf8') : '';
 }
 
+/** 取出 /courses 頁面中工作坊區塊（<section id="workshops">）的 HTML；其他區塊也有相同字樣時要靠它區隔 */
+function workshopSection(html) {
+  const start = html.indexOf('<section id="workshops"');
+  if (start < 0) return '';
+  const end = html.indexOf('</section>', start);
+  return end < 0 ? '' : html.slice(start, end);
+}
+
 /**
  * 檢查海報 <img> 的 srcset／sizes 與 Lightbox 的 data-poster-src；
  * 回傳問題清單（空陣列代表通過）。
@@ -510,15 +518,42 @@ try {
   }
   {
     // 排序：有 order 的在前，沒有 order 的排最後
+    // （標題與 id 都刻意讓有 order 的排在後面，order 邏輯失效時兩種後備排序都會翻轉，才測得出來）
     cleanupFixtures();
-    writeWorkshop('ordered', `title: 甲工作坊\n${WORKSHOP_MIN}order: 1\n`);
-    writeWorkshop('unordered', `title: 乙工作坊\n${WORKSHOP_MIN}`);
+    writeWorkshop('a-unordered', `title: 乙工作坊\n${WORKSHOP_MIN}`);
+    writeWorkshop('z-ordered', `title: 甲工作坊\n${WORKSHOP_MIN}order: 1\n`);
     const { code, out } = build();
     const html = code === 0 ? coursesPage() : '';
     const iOrdered = html.indexOf('甲工作坊');
     const iUnordered = html.indexOf('乙工作坊');
     const ok = code === 0 && iOrdered >= 0 && iUnordered >= 0 && iOrdered < iUnordered;
     report(ok, '應通過：order 有值者排在沒有 order 者之前', ok ? '' : `exit=${code}；甲=${iOrdered} 乙=${iUnordered}\n${out.slice(-800)}`);
+  }
+  {
+    // 空的學習重點／課綱清單：不輸出空的區塊標題
+    cleanupFixtures();
+    writeWorkshop('empty-lists', `title: 空清單工作坊\n${WORKSHOP_MIN}highlights: []\nschedule: []\n`);
+    const { code, out } = build();
+    const section = code === 0 ? workshopSection(coursesPage()) : '';
+    const problems = [];
+    if (section.includes('✦ 學習重點 Highlights')) problems.push('仍有空的學習重點區塊');
+    if (section.includes('✦ 課綱主題規劃 Schedule')) problems.push('仍有空的課綱區塊');
+    const ok = code === 0 && problems.length === 0;
+    report(ok, '應通過：學習重點與課綱為空清單（不輸出區塊標題）', ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`);
+  }
+  {
+    // 學習重點有空白項目：頁面不出現沒有文字的項目
+    cleanupFixtures();
+    writeWorkshop('blank-highlight', `title: 空白項目工作坊\n${WORKSHOP_MIN}highlights:\n  - 第一點\n  - '   '\n  - 第三點\n`);
+    const { code, out } = build();
+    const section = code === 0 ? workshopSection(coursesPage()) : '';
+    const problems = [];
+    // 學習重點的項目圓點（工作坊區塊內），三條應只渲染兩條有文字的
+    const bullets = section.match(/rounded-full bg-accent-blue dark:bg-moon-blue shrink-0/g) ?? [];
+    if (bullets.length !== 2) problems.push(`學習重點項目數為 ${bullets.length}（應為 2，空白項目不渲染）`);
+    if (!section.includes('第一點') || !section.includes('第三點')) problems.push('有內容的學習重點沒渲染');
+    const ok = code === 0 && problems.length === 0;
+    report(ok, '應通過：學習重點有空白項目（不渲染空項目）', ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`);
   }
   {
     // 海報：srcset（480w／960w／原寸）、sizes 與 data-poster-src（srcset 最寬的那張）
