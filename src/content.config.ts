@@ -4,10 +4,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
+import { YOUTUBE_SHORTS_HINT, YOUTUBE_SHORTS_PATTERN } from './lib/courses/youtube-id';
 
 const WEBSITE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT_DIR = resolve(WEBSITE_ROOT, process.env.CONTENT_DIR ?? '../starwoven-content');
 const BLOG_DIR = resolve(CONTENT_DIR, 'blog');
+const WORKSHOPS_DIR = resolve(CONTENT_DIR, 'workshops');
 
 // 防呆：目錄不存在或非目錄時，glob 只會警告並產出零篇文章，必須改為建置失敗
 if (!existsSync(BLOG_DIR) || !statSync(BLOG_DIR).isDirectory()) {
@@ -32,6 +34,16 @@ export type BlogCategory = (typeof BLOG_CATEGORIES)[number];
 const blank = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === null || (typeof v === 'string' && v.trim() === '') ? undefined : v), schema);
 
+/**
+ * 必填字串：trim 後不可為空（不用裸 z.string()，它接受 ''）。
+ * 所有必填短文字欄位共用同一個 helper，錯誤訊息帶欄位名。
+ */
+const requiredText = (label: string) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() : v),
+    z.string({ error: `${label}必填` }).min(1, `${label}不可為空`),
+  );
+
 const blog = defineCollection({
   // 只收 .md：.mdx 可在建置時執行程式（CMS 規格書第六節第 1 點）
   loader: glob({ pattern: '**/*.md', base: pathToFileURL(BLOG_DIR) }),
@@ -51,4 +63,62 @@ const blog = defineCollection({
     }),
 });
 
-export const collections = { blog };
+/**
+ * 主題工作坊（CMS 規格書第五節第 2 小節、courses-cms-plan 第三節）。
+ * 媒體（YouTube Shorts 網址／宣傳圖片）二選一；欄位留空視同未填；
+ * 沒有任何一筆是合法狀態（整區籌備中），故目錄不存在或沒有 .md 都不視為錯誤。
+ */
+const workshops = defineCollection({
+  // 只收 .md（CMS 規格書第六節第 1 點）
+  loader: glob({ pattern: '**/*.md', base: pathToFileURL(WORKSHOPS_DIR) }),
+  schema: ({ image }) => {
+    const media = z
+      .object({
+        type: z.enum(['youtube', 'image']),
+        url: blank(z.string().optional()),
+        src: blank(image().optional()),
+      })
+      .superRefine((value, ctx) => {
+        const url = value.url?.trim() ?? '';
+        const hasUrl = url.length > 0;
+        const hasSrc = value.src !== undefined;
+        const conflict = () =>
+          ctx.addIssue({ code: 'custom', path: ['media'], message: '宣傳媒體只能二選一（YouTube 網址或宣傳圖片）' });
+        // 兩者都有、或 type 與實際填的欄位不一致，都是互斥被破壞
+        if (hasUrl && hasSrc) return conflict();
+        if (value.type === 'youtube' && hasSrc) return conflict();
+        if (value.type === 'image' && hasUrl) return conflict();
+        // YouTube 只收 Shorts：schema 與後台 pattern 用同一條正規式（先 trim 再測）
+        if (hasUrl && !YOUTUBE_SHORTS_PATTERN.test(url)) {
+          ctx.addIssue({ code: 'custom', path: ['media', 'url'], message: YOUTUBE_SHORTS_HINT });
+        }
+      });
+
+    return z.object({
+      title: requiredText('標題'),
+      subtitle: blank(z.string().optional()),
+      badge: blank(z.string().optional()),
+      teacher: requiredText('講師'),
+      duration: requiredText('時間'),
+      fee: requiredText('費用'),
+      feeNote: blank(z.string().optional()),
+      description: requiredText('簡介'),
+      highlights: blank(z.array(z.string()).max(3, '學習重點最多 3 條').optional()),
+      suitableFor: blank(z.string().optional()),
+      schedule: blank(
+        z
+          .array(
+            z.object({
+              day: requiredText('課綱日期'),
+              topic: requiredText('課綱主題'),
+            }),
+          )
+          .optional(),
+      ),
+      media: blank(media.optional()),
+      order: blank(z.coerce.number().optional()),
+    });
+  },
+});
+
+export const collections = { blog, workshops };

@@ -9,10 +9,11 @@
 // 本腳本不另加鎖（程式中斷時殘留的鎖檔反而會卡住下次執行）。若日後接 CI，於 CI 設定限制同時只跑一份。
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { YOUTUBE_SHORTS_PATTERN, parseYoutubeId } from '../src/lib/courses/youtube-id.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sourceContentDir = resolve(root, '../starwoven-content');
@@ -25,6 +26,7 @@ if (!existsSync(sourceBlogDir)) {
 const tempRoot = mkdtempSync(join(tmpdir(), 'starwoven-content-test-'));
 const blogDir = join(tempRoot, 'blog');
 cpSync(sourceBlogDir, blogDir, { recursive: true });
+const workshopsDir = join(tempRoot, 'workshops');
 
 const astroBin = join(root, 'node_modules/astro/bin/astro.mjs');
 // 每次執行用唯一檔名，且只寫入不存在的檔案、只刪自己建立的檔案：絕不碰到同名的真實文章
@@ -125,6 +127,120 @@ const mustPass = [
   ],
 ];
 
+// ==========================================
+// 主題工作坊 collection（CMS 規格書第五節第 2 小節；courses-cms-plan 第三節）
+// ==========================================
+
+/** 工作坊測試用的最小合法 frontmatter（不含 title，方便個別案例覆寫） */
+const WORKSHOP_MIN =
+  'teacher: 測試講師\nduration: 2027/1/16（六）14:00 - 17:00\nfee: NT$3,500元 / 人\ndescription: 測試簡介\n';
+
+/** 工作坊測試用的海報圖檔名（自正式部落格圖片位元組複製，只為讓 image() 有檔案可指） */
+const WORKSHOP_POSTER = 'workshop-test-poster.webp';
+
+/** 寫入暫存工作坊內容檔；只寫入不存在的檔案（flag 'wx'），檔名帶測試前綴 */
+function writeWorkshop(slug, frontmatter) {
+  mkdirSync(workshopsDir, { recursive: true });
+  const f = join(workshopsDir, `${slug}.md`);
+  writeFileSync(f, `---\n${MARKER}\n${frontmatter}---\n\n`, { flag: 'wx' });
+  created.add(f);
+}
+
+/** 移除暫存工作坊資料夾（模擬「刪光最後一筆後資料夾從內容 repo 消失」） */
+function resetWorkshopsDir() {
+  rmSync(workshopsDir, { recursive: true, force: true });
+}
+
+/** 放一支海報圖到暫存工作坊的 images/，供媒體圖片案例指涉（不是 fixture，cleanup 不刪它） */
+function seedWorkshopPoster() {
+  const dir = join(workshopsDir, 'images');
+  mkdirSync(dir, { recursive: true });
+  cpSync(join(sourceBlogDir, 'images', 'blog-a-akashic-light-v1.webp'), join(dir, WORKSHOP_POSTER));
+}
+
+/**
+ * Sveltia CMS 5.6.7 的 getRegex（src/lib/services/utils/regex.js）：
+ * 只有以 / 包裹的樣式才解析旗標，沒有斜線包裹時旗標無效。
+ */
+function sveltiaGetRegex(pattern) {
+  const matched = /^\/(.*)\/([a-z]*)$/.exec(pattern);
+  return matched ? new RegExp(matched[1], matched[2]) : new RegExp(pattern);
+}
+
+/** 應讓建置失敗的工作坊案例：[名稱, frontmatter, 錯誤訊息須包含的字] */
+const workshopMustFail = [
+  [
+    '宣傳媒體同時有 YouTube 網址與圖片',
+    `${WORKSHOP_MIN}media:\n  type: youtube\n  url: https://www.youtube.com/shorts/dQw4w9WgXcQ\n  src: images/${WORKSHOP_POSTER}\n`,
+    '宣傳媒體只能二選一',
+  ],
+  [
+    '宣傳媒體 type 為圖片卻填了 YouTube 網址',
+    `${WORKSHOP_MIN}media:\n  type: image\n  url: https://www.youtube.com/shorts/dQw4w9WgXcQ\n`,
+    '宣傳媒體只能二選一',
+  ],
+  [
+    'YouTube 網址不是 YouTube',
+    `${WORKSHOP_MIN}media:\n  type: youtube\n  url: https://example.com/not-youtube\n`,
+    '只接受 YouTube Shorts 網址',
+  ],
+  [
+    'YouTube 網址是 watch?v=（非 Shorts）',
+    `${WORKSHOP_MIN}media:\n  type: youtube\n  url: https://www.youtube.com/watch?v=dQw4w9WgXcQ\n`,
+    '只接受 YouTube Shorts 網址',
+  ],
+  [
+    'YouTube 網址是 youtu.be（非 Shorts）',
+    `${WORKSHOP_MIN}media:\n  type: youtube\n  url: https://youtu.be/dQw4w9WgXcQ\n`,
+    '只接受 YouTube Shorts 網址',
+  ],
+  [
+    '學習重點超過 3 條',
+    `${WORKSHOP_MIN}highlights:\n  - 一\n  - 二\n  - 三\n  - 四\n`,
+    '學習重點最多 3 條',
+  ],
+  ['標題為空字串', `title: ''\n${WORKSHOP_MIN}`, '標題不可為空'],
+  [
+    '費用為純空白',
+    "title: 測試工作坊\nteacher: 測試講師\nduration: 時間\nfee: '   '\ndescription: 簡介\n",
+    '費用不可為空',
+  ],
+  [
+    '課綱有一項但日期為空',
+    `${WORKSHOP_MIN}schedule:\n  - day: ''\n    topic: 測試主題\n`,
+    '課綱日期不可為空',
+  ],
+];
+
+/** 應通過的工作坊案例：[名稱, [[檔名, frontmatter], ...]] */
+const workshopMustPass = [
+  [
+    '副標與標籤留空（空字串與純空白）',
+    [
+      ['subtitle-empty', `title: 測試工作坊\n${WORKSHOP_MIN}subtitle: ''\n`],
+      ['badge-whitespace', `title: 測試工作坊\n${WORKSHOP_MIN}badge: '   '\n`],
+    ],
+  ],
+  [
+    '完整的一筆工作坊（圖片媒體、課綱、學習重點三條、排序）',
+    [
+      [
+        'complete',
+        `title: 測試工作坊\nsubtitle: 副標\nbadge: 標籤\n${WORKSHOP_MIN}feeNote: 費用附註\nhighlights:\n  - 一\n  - 二\n  - 三\nsuitableFor: 適合對象\nschedule:\n  - day: 1/16（六）\n    topic: 主題\nmedia:\n  type: image\n  src: images/${WORKSHOP_POSTER}\norder: 1\n`,
+      ],
+    ],
+  ],
+  [
+    'YouTube Shorts 網址（合法）',
+    [
+      [
+        'shorts',
+        `title: 測試工作坊\n${WORKSHOP_MIN}media:\n  type: youtube\n  url: https://www.youtube.com/shorts/dQw4w9WgXcQ?feature=share\n`,
+      ],
+    ],
+  ],
+];
+
 function build(contentDir = tempRoot) {
   const r = spawnSync(process.execPath, [astroBin, 'build'], {
     cwd: root,
@@ -187,6 +303,99 @@ for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
 }
 
 try {
+  // ---- 工作坊：記憶體內檢查（不需建置） ----
+  {
+    // 後台 pattern 與 src/lib/courses/youtube-id.ts 必須是同一條正規式（source 與 flags 都相同）
+    const configText = readFileSync(join(root, 'public/admin/config.yml'), 'utf8');
+    const patternLines = configText
+      .split(/\r?\n/)
+      .filter((line) => line.includes('/^https://') && line.includes('youtube\\.com/shorts'));
+    const literal = patternLines.length === 1 ? patternLines[0].trim().match(/^-\s*'(.*)'\s*$/) : null;
+    const compiled = literal ? sveltiaGetRegex(literal[1]) : null;
+    const ok =
+      compiled !== null &&
+      compiled.source === YOUTUBE_SHORTS_PATTERN.source &&
+      compiled.flags === YOUTUBE_SHORTS_PATTERN.flags;
+    report(
+      ok,
+      '後台 pattern 與 src/lib/courses/youtube-id.ts 是同一條正規式',
+      ok ? '' : `config.yml 取到 ${patternLines.length} 條 pattern，flags=${compiled?.flags}`,
+    );
+  }
+  {
+    // Shorts 正規式的正反例（cms-plan 第五節第 2 小節）
+    const accept = [
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+      'https://youtube.com/shorts/dQw4w9WgXcQ',
+      'https://m.youtube.com/shorts/dQw4w9WgXcQ',
+      'https://WWW.YOUTUBE.COM/shorts/dQw4w9WgXcQ',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ/',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ?feature=share',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ/?t=43',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ#top',
+      'https://www.youtube.com/shorts/a-b_C123456',
+    ];
+    const reject = [
+      'http://www.youtube.com/shorts/dQw4w9WgXcQ',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtu.be/dQw4w9WgXcQ',
+      'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      'https://www.youtube.com/live/dQw4w9WgXcQ',
+      'https://www.youtube.com/shorts/dQw4w9WgXc',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQQ',
+      'https://music.youtube.com/shorts/dQw4w9WgXcQ',
+      'https://youtube.com.evil.com/shorts/dQw4w9WgXcQ',
+      'https://www.youtube-nocookie.com/shorts/dQw4w9WgXcQ',
+      'https://www.m.youtube.com/shorts/dQw4w9WgXcQ',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ//',
+      'https://www.youtube.com/shorts/dQw4w9WgXcQ/extra',
+      'https://example.com/not-youtube',
+    ];
+    const wrongAccept = accept.filter((url) => !YOUTUBE_SHORTS_PATTERN.test(url));
+    const wrongReject = reject.filter((url) => YOUTUBE_SHORTS_PATTERN.test(url));
+    const ok = wrongAccept.length === 0 && wrongReject.length === 0;
+    report(
+      ok,
+      'Shorts 正規式：正例全收、反例全拒',
+      ok ? '' : `應收卻拒：${wrongAccept.join('、')}；應拒卻收：${wrongReject.join('、')}`,
+    );
+    const id = parseYoutubeId('https://www.youtube.com/shorts/dQw4w9WgXcQ?t=43');
+    const idOk = id === 'dQw4w9WgXcQ' && parseYoutubeId('https://youtu.be/dQw4w9WgXcQ') === null;
+    report(idOk, 'parseYoutubeId 只取出 Shorts 編號', idOk ? '' : `id=${id}`);
+  }
+
+  // ---- 工作坊：建置案例 ----
+  // 沒有 workshops/ 目錄：整區零筆是合法狀態，建置必須成功
+  resetWorkshopsDir();
+  {
+    const { code, out } = build();
+    report(code === 0, '應通過：沒有 workshops/ 目錄（整區零筆）', code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`);
+  }
+  // 有空的 workshops/（裡面沒有 .md）：建置必須成功
+  resetWorkshopsDir();
+  mkdirSync(workshopsDir, { recursive: true });
+  {
+    const { code, out } = build();
+    report(code === 0, '應通過：workshops/ 存在但沒有 .md', code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`);
+  }
+
+  seedWorkshopPoster();
+
+  for (const [name, frontmatter, expected] of workshopMustFail) {
+    cleanupFixtures();
+    writeWorkshop('zz-workshop-test', frontmatter);
+    const { code, out } = build();
+    const ok = code !== 0 && out.includes(expected);
+    report(ok, `應失敗：${name}`, ok ? '' : `exit=${code}，輸出未含「${expected}」\n${out.slice(-800)}`);
+  }
+
+  for (const [name, files] of workshopMustPass) {
+    cleanupFixtures();
+    for (const [slug, frontmatter] of files) writeWorkshop(slug, frontmatter);
+    const { code, out } = build();
+    report(code === 0, `應通過：${name}`, code === 0 ? '' : `exit=${code}\n${out.slice(-800)}`);
+  }
+
   for (const [name, body, expected] of mustFail) {
     writeFixture('md', fm() + body + '\n');
     const { code, out } = build();

@@ -69,3 +69,57 @@ collections:
         public_folder: images
         linked_images: false
         captioned_images: false
+  - name: workshops
+    label: 主題工作坊
+    label_singular: 工作坊
+    folder: /workshops
+    create: true
+    extension: md
+    format: frontmatter
+    media_folder: images
+    public_folder: images
+    # 檔名由系統產生（12 碼十六進位），編輯者不能改（撞名時後端自動加 -數字）
+    slug:
+      template: '{{uuid_short}}'
+      editable: false
+    reorder: true
+    fields:
+      - { name: title, label: 標題, widget: string }
+      - { name: subtitle, label: 副標, widget: string, required: false }
+      - { name: badge, label: 標籤, widget: string, required: false }
+      - { name: teacher, label: 講師, widget: string }
+      - { name: duration, label: 時間, widget: string }
+      - { name: fee, label: 費用, widget: string }
+      - { name: feeNote, label: 費用附註, widget: string, required: false }
+      - { name: description, label: 簡介, widget: text }
+      - { name: highlights, label: 學習重點, widget: list, required: false, max: 3 }
+      - { name: suitableFor, label: 適合對象, widget: text, required: false }
+      - name: schedule
+        label: 課綱
+        widget: list
+        required: false
+        fields:
+          - { name: day, label: 日期, widget: string }
+          - { name: topic, label: 主題, widget: string }
+      - name: media
+        label: 宣傳媒體（YouTube 網址或圖片，二選一）
+        widget: object
+        required: false
+        types:
+          - name: youtube
+            label: YouTube Shorts 網址
+            fields:
+              - name: url
+                label: YouTube Shorts 網址
+                widget: string
+                pattern:
+                  - '/^https://(?:www\.|m\.)?youtube\.com/shorts/([A-Za-z0-9_-]{11})/?(?:[?#][^\s]*)?$/i'
+                  - '只接受 YouTube Shorts 網址（https、youtube.com/shorts/、11 碼）。watch 與 youtu.be 不接受'
+          - name: image
+            label: 宣傳圖片
+            fields:
+              - name: src
+                label: 宣傳圖片
+                widget: image
+                accept: .jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic
+      - { name: order, label: 排序, widget: number, required: false }
