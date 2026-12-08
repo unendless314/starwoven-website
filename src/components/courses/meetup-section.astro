@@ -1,0 +1,164 @@
+---
+/**
+ * /courses 的「實體交流會」區塊
+ *
+ * 內容改由 CMS 維護（meetups collection，正本在內容 repo 的 meetups/）。
+ * 欄位與顯示規則見 docs/specs/cms-plan.md 第五節第 3 小節、docs/specs/courses-cms-plan.md。
+ * 照片維持 object-cover 裁切填滿，不設 Lightbox；無照片時一律顯示「照片籌備中」。
+ */
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import CTAButton from '../CTAButton.astro';
+
+/** 照片寬度與 sizes：cms-plan 第八節（480／960／原寸，上限 1440）＋卡片欄寬（lg 5/12 約 480px、其餘 100vw） */
+const PHOTO_WIDTHS = [480, 960, 1440];
+const PHOTO_SIZES = '(min-width: 1024px) 480px, 100vw';
+
+/** 排序（courses-cms-plan 第 1.4 節）：有 order 的在前，缺值排最後；同值依中文標題、id */
+const sorted = (await getCollection('meetups')).sort(
+  (a, b) =>
+    (a.data.order ?? Number.MAX_SAFE_INTEGER) - (b.data.order ?? Number.MAX_SAFE_INTEGER) ||
+    a.data.title.localeCompare(b.data.title, 'zh-Hant') ||
+    a.id.localeCompare(b.id),
+);
+
+const cards = sorted.map((entry) => ({
+  entry,
+  // 主題標籤：濾掉只有空白字元的項目，避免頁面出現沒有文字的標籤
+  topics: entry.data.topics?.filter((item) => item.trim() !== '') ?? [],
+  sessions: entry.data.sessions ?? [],
+}));
+
+// 交流會場次網格欄數（完整 class 字串供 Tailwind v4 掃描）：1 場滿版、2 場兩欄、3 場以上三欄換行
+const getMeetupSessionGridClass = (count: number) => {
+  if (count <= 1) return 'grid-cols-1';
+  if (count === 2) return 'grid-cols-1 sm:grid-cols-2';
+  return 'grid-cols-1 sm:grid-cols-3';
+};
+---
+
+<!-- ======================================================== -->
+<!-- 【專區 2】：實體交流會 (Meetups)                         -->
+<!-- ======================================================== -->
+<section id="meetup" class="mb-20 sm:mb-28 scroll-mt-28">
+
+  <!-- 專區標題列 -->
+  <div class="flex items-center gap-2.5 mb-8 sm:mb-12 border-b border-line pb-5">
+    <span class="w-3 h-7 bg-moon-blue rounded-full inline-block"></span>
+    <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold font-huninn text-heading tracking-wider transition-colors">
+      實體交流會
+    </h2>
+  </div>
+
+  <!-- 整區零筆是合法狀態（內容 repo 沒有任何交流會）：區塊標題照常，內容處只留一句提示 -->
+  {cards.length === 0 && (
+    <p class="text-center text-sm sm:text-base text-muted py-10">
+      近期交流會籌備中，敬請期待
+    </p>
+  )}
+
+  <!-- 交流會特色大卡片列表（左右寬幅雙欄設計） -->
+  {cards.length > 0 && (
+    <div class="flex flex-col gap-6 sm:gap-8">
+      {cards.map((card) => {
+        const { data } = card.entry;
+        return (
+          <div class="bg-card backdrop-blur-md rounded-3xl p-7 sm:p-10 border border-line shadow-sm hover:shadow-xl transition-all duration-300">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+
+              <!-- 左側：交流會照片插槽 (佔 5 欄) -->
+              <div class="lg:col-span-5 w-full aspect-4/3 sm:aspect-16/10 lg:aspect-square rounded-2xl overflow-hidden bg-light-bg/70 dark:bg-white/5 border border-line">
+                {data.image ? (
+                  <Image
+                    src={data.image}
+                    widths={PHOTO_WIDTHS}
+                    sizes={PHOTO_SIZES}
+                    alt={`${data.title}現場`}
+                    class="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div class="w-full h-full border-2 border-dashed border-line-strong flex flex-col items-center justify-center p-6 text-center">
+                    <svg class="w-14 h-14 text-moon-blue mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <p class="text-sm font-semibold text-heading">
+                      照片籌備中
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <!-- 右側：交流會詳細內容與場次 (佔 7 欄) -->
+              <div class="lg:col-span-7 flex flex-col justify-between space-y-6">
+                <div>
+                  <div class="flex flex-wrap items-center gap-3 mb-3">
+                    <h3 class="text-2xl sm:text-3xl font-bold font-huninn text-heading tracking-wider">
+                      {data.title}
+                    </h3>
+                    <span class="px-3.5 py-1 rounded-full text-sm font-bold bg-accent-blue text-star-indigo-dark shadow-xs">
+                      參加費用：{data.fee}
+                    </span>
+                  </div>
+
+                  <!-- 學員優惠／補充備註（若有） -->
+                  {data.note && (
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-star-gold/40 dark:bg-star-gold/15 text-heading dark:text-star-gold ring-1 ring-star-gold dark:ring-star-gold/50 mb-4">
+                      <span>✦</span>
+                      <span>{data.note}</span>
+                    </div>
+                  )}
+
+                  <!-- 研討系統標籤（空清單或只有空白項目時不輸出） -->
+                  {card.topics.length > 0 && (
+                    <div class="flex flex-wrap gap-2 mb-4">
+                      {card.topics.map((t) => (
+                        <span class="text-xs bg-light-bg dark:bg-white/10 text-heading px-2.5 py-1 rounded-md font-medium">
+                          ✦ {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <p class="text-base text-body font-light leading-relaxed mb-6">
+                    {data.description}
+                  </p>
+
+                  <!-- 開課場次清單 -->
+                  <div class="p-4 sm:p-5 rounded-2xl bg-light-bg/70 dark:bg-white/5 border border-line">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-emphasis mb-3">
+                      近期交流會場次
+                    </p>
+                    {card.sessions.length > 0 ? (
+                      <div class:list={['grid gap-3', getMeetupSessionGridClass(card.sessions.length)]}>
+                        {card.sessions.map((s) => (
+                          <div class="p-2.5 rounded-xl bg-card text-center border border-line shadow-2xs">
+                            <p class="text-sm font-bold text-heading">{s.date}</p>
+                            <p class="text-xs text-muted mt-0.5">{s.time}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div class="p-3 rounded-xl bg-card text-center border border-line shadow-2xs">
+                        <p class="text-sm font-bold text-heading tracking-wider">敬請期待</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div class="pt-2">
+                  <CTAButton variant="primary" text="報名交流會" class="w-full sm:w-auto" />
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  )}
+</section>
