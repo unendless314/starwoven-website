@@ -33,6 +33,7 @@
 | [`specs/course-wishlist-plan.md`](specs/course-wishlist-plan.md) | 課程許願池（試算表驅動）規格。 |
 | [`specs/cms-plan.md`](specs/cms-plan.md) | CMS（Sveltia CMS ＋ 內容 repo）實作規格，第 1～3 步已於 2026-12-02 上線。 |
 | [`specs/courses-cms-plan.md`](specs/courses-cms-plan.md) | `/courses` 內容遷移（主題工作坊、實體交流會）規格：範圍、規則、驗收標準與未驗證前提。 |
+| [`specs/videos-plan.md`](specs/videos-plan.md) | 影片頁「星靈放映室」（`/videos`）第一步版型規格：範圍、版面與資料規則、示範資料、技術前提與驗收標準。 |
 
 ### `docs/ops/`（照著做的手冊）
 
