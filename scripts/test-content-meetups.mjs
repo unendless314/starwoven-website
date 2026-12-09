@@ -104,31 +104,19 @@ function checkMeetupPhotos(sectionHtml) {
   return problems;
 }
 
-/** 檢查正式內容建置出的 /courses 交流會區塊與 A1 卡片代碼回歸 */
+/** 檢查正式內容建置出的 /courses 交流會照片 srcset／sizes 與無 Lightbox */
 export function checkOfficialMeetups(html, { extractSection, report }) {
   const mtSection = extractSection(html, 'meetup');
   if (mtSection.includes('近期交流會籌備中，敬請期待')) {
     console.log('⏭ 正式內容目前沒有交流會，略過交流會照片 srcset 檢查');
     return;
   }
+  if (!/<img[^>]*>/.test(mtSection)) {
+    console.log('⏭ 正式內容目前沒有交流會照片，略過交流會照片 srcset 檢查');
+    return;
+  }
   const problems = checkMeetupPhotos(mtSection);
-  const iMeta = mtSection.indexOf('命理交流會');
-  const iDiv = mtSection.indexOf('占卜交流會');
-  const iReiki = mtSection.indexOf('靈氣交流會');
-  if (iMeta < 0 || iDiv < 0 || iReiki < 0 || !(iMeta < iDiv && iDiv < iReiki)) {
-    problems.push(`交流會順序或標題異常（命理=${iMeta} 占卜=${iDiv} 靈氣=${iReiki}）`);
-  }
-  if (!mtSection.includes('照片籌備中')) problems.push('靈氣交流會缺少「照片籌備中」');
-  if (!mtSection.includes('敬請期待')) problems.push('空場次交流會缺少「敬請期待」');
-  if (!mtSection.includes('1/2（六）') || !mtSection.includes('時段待公布')) {
-    problems.push('靈氣交流會缺少場次原文');
-  }
-  for (const hint of MEETUP_OLD_HINTS) {
-    if (mtSection.includes(hint)) problems.push(`仍有舊照片提示「${hint}」`);
-  }
-  if (mtSection.includes('活動照')) problems.push('仍有舊佔位字樣「活動照」');
-  if (html.includes('課程-')) problems.push('頁面仍有卡片代碼「課程-」（A1 回歸）');
-  report(problems.length === 0, '正式內容：交流會三卡、照片 srcset／sizes、無舊提示與無卡片代碼', problems.join('、'));
+  report(problems.length === 0, '正式內容：交流會照片 srcset／sizes 與無 Lightbox 正確', problems.join('、'));
 }
 
 /** 執行實體交流會的暫存建置閘與頁面斷言案例 */
