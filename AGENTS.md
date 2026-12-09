@@ -10,7 +10,7 @@ pre-build planning repo and is obsolete.
 
 - Stack: **Astro ^7.4.5**（Node ≥ 22.23.4；DEC-081） (`output: 'static'`) + **Tailwind CSS v4** via
   `@tailwindcss/vite` (CSS-first config in `src/styles/global.css`; no
-  `tailwind.config.*`). No JS framework；部落格與主題工作坊內容由 Sveltia CMS（`public/admin/`，鎖定 5.6.7）維護於並排內容 repo `../starwoven-content`。
+  `tailwind.config.*`). No JS framework；部落格、主題工作坊與實體交流會內容由 Sveltia CMS（`public/admin/`，鎖定 5.6.7）維護於並排內容 repo `../starwoven-content`。
 - **`@astrojs/node` (standalone) adapter** since DEC-073: every page is still
   prerendered; the only on-demand routes are `POST /api/tarot/reading` and
   `POST /api/astro-cards/reading` (`prerender = false`). Build output is `dist/client/`（static）＋`dist/server/`（Node）.
@@ -25,7 +25,7 @@ pre-build planning repo and is obsolete.
 ## Canonical sources of truth (read these first, in order)
 
 文件一律在 `docs/`（導覽與歸檔規則見 `docs/README.md`）；網站程式 repo 自管素材原檔（AI 生成圖、實拍照、海報原檔）在 `design-assets/`，不會上線。
-**CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 部落格文章與圖片、`../starwoven-content/workshops` 主題工作坊）正本在內容 repo，由編輯者負責，不適用以下文案 SSOT 清單。
+**CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 部落格文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會）正本在內容 repo，由編輯者負責，不適用以下文案 SSOT 清單。
 
 1. `docs/README.md` — 文件總入口：各文件一句定位之導覽，與新增／搬移／歸檔文件時須遵守的歸檔規則。
 2. `docs/decisions.md` — 決策紀錄（只記「為什麼」：架構選型、範疇／IA 變更、商業規則、
@@ -130,9 +130,9 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - `font-huninn`（粉圓體）for headings/brand; Latin: Quicksand/Nunito;
   `<html lang="zh-Hant">`; full-width punctuation in copy.
 - Page content lives in **frontmatter data arrays** (recurring courses, reviews, wishlist,
-  team) — edit data, not markup. 主題工作坊（workshops）已改由 CMS 維護（正本在內容 repo
-  `workshops/`，見 `docs/ops/editor-guide-courses.md`），不要再改回頁面資料；實體交流會
-  （meetups）目前仍在頁面資料，第二批後改由 CMS 維護。
+  team) — edit data, not markup. 主題工作坊（workshops）與實體交流會（meetups）已改由 CMS
+  維護（正本分別在內容 repo `workshops/` 與 `meetups/`，見 `docs/ops/editor-guide-courses.md`），
+  不要再改回頁面資料。
 - 部落格文章**不寫死課程的星期、時段、講師、價格**，一律連至
   `/courses#recurring`。
 - **Markdown 內文不得含原始 HTML**（`<strong>` 也不行；粗體用 `**`，緊鄰「」亦可）、連結只允許
