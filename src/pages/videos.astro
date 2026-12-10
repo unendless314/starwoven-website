@@ -1,0 +1,258 @@
+---
+/**
+ * /videos 影片頁「星靈放映室」（第一步版型；規格書 docs/specs/videos-plan.md）
+ *
+ * - 資料寫在頁面開頭的資料陣列（欄位對齊日後 CMS：title／url／publishedAt／description?／tags?），
+ *   不設直式／橫式、排序與固定分類欄位：分區由網址自動判斷、排序固定依發布日期、標籤為自由標籤。
+ * - 本頁設 noindex 且不加入導覽列（第一步版型確認用；DEC 待業主確認版型時才立）。
+ * - 互動（點擊載入播放器、封面降級）在 src/scripts/videos.ts。
+ */
+import Layout from '../layouts/Layout.astro';
+import { prepareVideoSections } from '../lib/videos/helpers';
+import type { VideoItem } from '../lib/videos/helpers';
+
+/** 頁面文案（頁首簡介與 meta description 為開發者草擬，待業主確認） */
+const PAGE_TITLE = '星靈放映室 — 星靈織語 Starwoven';
+const PAGE_DESCRIPTION =
+  '星靈放映室：星靈織語 YouTube 頻道的完整影片與短影音，依發布時間由新到舊排列，點下封面即可直接播放。';
+const PAGE_INTRO = '這裡整理頻道的完整影片與短影音，依發布時間由新到舊排列；點下封面就能直接播放。';
+
+/** YouTube 頻道網址（沿用頁尾既有的頻道連結） */
+const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/channel/UCw30YbjMjchOx-lAYGfQUoQ';
+
+/**
+ * 示範資料（第一步版型確認用；第二步搬進 CMS 時全數移除）：
+ * 3 支完整影片（電腦版第一排 2 支、第二排 1 支）＋ 6 支頻道真實 Shorts。
+ */
+const videos: VideoItem[] = [
+  {
+    title:
+      '【作業用BGM無廣告】2022宮崎駿動畫小提琴音樂四十分鐘精選輯 - 天空之城、神隱少女、龍貓、霍爾的移動城堡、魔法公主、魔女宅急便（示範用）',
+    url: 'https://www.youtube.com/watch?v=rWZ130lKQdM',
+    publishedAt: '2022-02-04',
+    description: '示範用簡介：測試有簡介文字時的完整影片卡片高度與排版，搬進 CMS 時移除。',
+    tags: ['療癒音樂', '放鬆', '靜心'],
+  },
+  {
+    title: 'Relaxing Hang Drum  Music | Positive energy | 432 Hz | ♬163（示範用）',
+    url: 'https://www.youtube.com/watch?v=HDKd5tWw3TI',
+    publishedAt: '2021-11-29',
+  },
+  {
+    title: '「Secret of my heart / Mai Kuraki」Detective Conan ED9 Piano Cover - Ru\'s Piano -（示範用）',
+    url: 'https://www.youtube.com/watch?v=yx3C1myVqKQ',
+    publishedAt: '2020-01-22',
+    description: '示範用簡介：測試第二排僅有一支影片時的雙欄排版效果，搬進 CMS 時移除。',
+    tags: ['鋼琴', '放鬆'],
+  },
+  {
+    title: '不同流派的占星，會有差別嗎👀',
+    url: 'https://www.youtube.com/shorts/ebSagculC14',
+    publishedAt: '2026-12-06',
+    tags: ['占星', '占星流派'],
+  },
+  {
+    title: '當命理師看到你的盤說是小三⋯',
+    url: 'https://www.youtube.com/shorts/oNwTSOM2HIU',
+    publishedAt: '2026-12-05',
+    tags: ['占星', '星盤', '感情'],
+  },
+  {
+    title: '阿卡西日常練習~跟可愛的毛毛助教一起用阿卡西讀已知問題~',
+    url: 'https://www.youtube.com/shorts/vSXSJDs4l8I',
+    publishedAt: '2026-12-04',
+    tags: ['阿卡西', '毛孩', '日常練習'],
+  },
+  {
+    title: '占星預測回顧-蔣萬安🆚沈伯洋',
+    url: 'https://www.youtube.com/shorts/BBqdXe440wY',
+    publishedAt: '2026-12-03',
+    tags: ['占星', '時事回顧'],
+  },
+  {
+    title: '占星解惑：上升星座🆚太陽星座',
+    url: 'https://www.youtube.com/shorts/OJCN9YghyXQ',
+    publishedAt: '2026-12-02',
+    tags: ['占星', '上升星座', '太陽星座'],
+  },
+  {
+    title: '你的長相星盤都決定好了！？',
+    url: 'https://www.youtube.com/shorts/Ct0UGFrbAfk',
+    publishedAt: '2026-12-01',
+    tags: ['占星', '星盤'],
+  },
+];
+
+// 依網址自動分區（/shorts/ → 短影音；watch?v=、youtu.be/ → 完整影片）並依發布日期由新到舊排序；
+// 網址不支援者於建置期直接拋錯（錯誤訊息含標題與網址），不會靜默消失。
+const { longVideos, shortVideos } = prepareVideoSections(videos);
+
+/** 顯示日期：2022-02-04 → 2022/02/04（比照部落格列表的 YYYY/MM/DD） */
+const formatDate = (publishedAt: string): string =>
+  /^\d{4}-\d{2}-\d{2}$/.test(publishedAt) ? publishedAt.replace(/-/g, '/') : publishedAt;
+---
+
+<Layout title={PAGE_TITLE} description={PAGE_DESCRIPTION} theme="auto" noindex>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+    <!-- 頁首：頁名、簡介與前往 YouTube 頻道按鈕 -->
+    <header class="text-center max-w-2xl mx-auto mb-14 sm:mb-16 space-y-4">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium tracking-widest text-emphasis bg-tint border border-line-strong">
+        <span aria-hidden="true">✦</span>
+        <span>STARWOVEN VIDEOS</span>
+        <span aria-hidden="true">✦</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-bold font-huninn text-heading tracking-wider transition-colors">
+        星靈放映室
+      </h1>
+      <p class="text-base sm:text-lg text-body leading-relaxed transition-colors">
+        {PAGE_INTRO}
+      </p>
+      <div class="pt-1">
+        <a
+          href={YOUTUBE_CHANNEL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-full bg-star-indigo-dark text-white hover:bg-star-indigo dark:bg-moon-blue dark:text-star-indigo-dark dark:hover:bg-star-gold px-5 py-2.5 text-sm sm:text-base font-bold font-huninn tracking-wider shadow-sm hover:shadow-md transition-all duration-200 active:scale-95"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.5v13l11-6.5L8 5.5z"></path>
+          </svg>
+          <span>前往 YouTube 頻道</span>
+        </a>
+      </div>
+      <div class="w-16 h-1 bg-accent-blue mx-auto rounded-full"></div>
+    </header>
+
+    <!-- 完整影片區（16:9 橫式；手機 1 欄、電腦 2 欄）：整區零筆時不輸出 -->
+    {longVideos.length > 0 && (
+      <section aria-labelledby="videos-long-heading" class="mb-16 sm:mb-20">
+        <div class="flex items-center gap-2.5 mb-8 sm:mb-10">
+          <span class="w-3 h-7 bg-accent-blue rounded-full inline-block" aria-hidden="true"></span>
+          <h2 id="videos-long-heading" class="text-2xl sm:text-3xl font-bold font-huninn text-heading tracking-wider transition-colors">
+            完整影片
+          </h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          {longVideos.map((video) => (
+            <article class="bg-card rounded-2xl sm:rounded-3xl border border-line p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-200">
+              <!-- 媒體區：初始只顯示封面圖，點擊才原地載入播放器 -->
+              <div class="relative w-full aspect-video overflow-hidden rounded-xl sm:rounded-2xl bg-night border border-line">
+                <button
+                  type="button"
+                  data-video-trigger
+                  data-video-embed={video.embedUrl}
+                  data-video-title={video.title}
+                  aria-label={`播放影片：${video.title}`}
+                  class="absolute inset-0 w-full h-full block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-blue"
+                >
+                  <img
+                    data-video-cover
+                    src={video.primaryCoverUrl}
+                    data-fallback-src={video.fallbackCoverUrl}
+                    alt={video.title}
+                    class="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <span
+                    class="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-night/75 text-white text-[11px] sm:text-xs font-medium backdrop-blur-sm border border-white/20"
+                    aria-hidden="true"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5.5v13l11-6.5L8 5.5z"></path>
+                    </svg>
+                    <span>點擊播放</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="mt-4 space-y-3">
+                <h3 class="text-lg sm:text-xl font-bold text-heading tracking-wide leading-snug break-words">
+                  {video.title}
+                </h3>
+                <p class="text-xs text-muted">{formatDate(video.publishedAt)}</p>
+                {video.description && (
+                  <p class="text-xs sm:text-sm text-body leading-relaxed line-clamp-3">{video.description}</p>
+                )}
+                {video.normalizedTags.length > 0 && (
+                  <div class="flex flex-wrap gap-1.5 pt-1">
+                    {video.normalizedTags.slice(0, 3).map((tag) => (
+                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-tint text-muted">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- 短影音區（9:16 直式；手機 2 欄、平板 3 欄、電腦 4 欄）：整區零筆時不輸出 -->
+    {shortVideos.length > 0 && (
+      <section aria-labelledby="videos-short-heading">
+        <div class="flex items-center gap-2.5 mb-8 sm:mb-10">
+          <span class="w-3 h-7 bg-accent-blue rounded-full inline-block" aria-hidden="true"></span>
+          <h2 id="videos-short-heading" class="text-2xl sm:text-3xl font-bold font-huninn text-heading tracking-wider transition-colors">
+            短影音
+          </h2>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          {shortVideos.map((video) => (
+            <article class="bg-card rounded-2xl border border-line p-3 sm:p-4 shadow-xs hover:shadow-md transition-all duration-200">
+              <!-- 媒體區：初始只顯示封面圖，點擊才原地載入播放器 -->
+              <div class="relative w-full aspect-[9/16] overflow-hidden rounded-xl sm:rounded-2xl bg-night border border-line">
+                <button
+                  type="button"
+                  data-video-trigger
+                  data-video-embed={video.embedUrl}
+                  data-video-title={video.title}
+                  aria-label={`播放影片：${video.title}`}
+                  class="absolute inset-0 w-full h-full block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-blue"
+                >
+                  <img
+                    data-video-cover
+                    src={video.primaryCoverUrl}
+                    data-fallback-src={video.fallbackCoverUrl}
+                    alt={video.title}
+                    class="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <span
+                    class="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-night/75 text-white text-[11px] font-medium backdrop-blur-sm border border-white/20"
+                    aria-hidden="true"
+                  >
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5.5v13l11-6.5L8 5.5z"></path>
+                    </svg>
+                    <span>點擊播放</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="mt-3 space-y-2">
+                <h3 class="text-sm sm:text-base font-bold text-heading leading-snug line-clamp-2 break-words">
+                  {video.title}
+                </h3>
+                {video.normalizedTags.length > 0 && (
+                  <div class="flex flex-wrap gap-1.5">
+                    {video.normalizedTags.slice(0, 1).map((tag) => (
+                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-tint text-muted">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <script>
+    import '../scripts/videos';
+  </script>
+</Layout>
