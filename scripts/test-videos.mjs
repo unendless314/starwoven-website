@@ -99,12 +99,13 @@ const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify(exp
 // ---- 含 t= 與多參數的網址：一律只取純 11 碼編號，起始時間不保留 ----
 {
   const urls = [
-    'https://www.youtube.com/watch?v=rWZ130lKQdM&t=43s',
-    'https://www.youtube.com/watch?list=PL123&v=rWZ130lKQdM&t=1h2m3s&index=2',
-    'https://youtu.be/rWZ130lKQdM?t=43',
-    'https://www.youtube.com/shorts/ebSagculC14?t=43',
+    ['https://www.youtube.com/watch?v=rWZ130lKQdM&t=43s', 'rWZ130lKQdM'],
+    ['https://www.youtube.com/watch?list=PL123&v=rWZ130lKQdM&t=1h2m3s&index=2', 'rWZ130lKQdM'],
+    ['https://youtu.be/rWZ130lKQdM?t=43', 'rWZ130lKQdM'],
+    ['https://www.youtube.com/shorts/ebSagculC14?t=43', 'ebSagculC14'],
   ];
-  const wrong = urls.filter((url) => parseVideoUrl(url)?.id !== 'rWZ130lKQdM' && parseVideoUrl(url)?.id !== 'ebSagculC14');
+  // 逐一比對期望編號（不可用「兩支示範片之一」放行，否則兩支對調仍會過）
+  const wrong = urls.filter(([url, id]) => parseVideoUrl(url)?.id !== id);
   const embedHasStart = prepareVideoSections([
     { title: '含起始時間的影片', url: 'https://www.youtube.com/watch?v=rWZ130lKQdM&t=43s', publishedAt: '2022-02-04' },
   ]).longVideos[0].embedUrl;
@@ -112,7 +113,7 @@ const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify(exp
   report(
     ok,
     '含 t= 與多參數的網址只取 11 碼編號，播放器網址不帶起始時間',
-    ok ? '' : `解析錯誤：${wrong.join('、')}；embedUrl=${embedHasStart}`,
+    ok ? '' : `解析錯誤：${wrong.map(([url]) => url).join('、')}；embedUrl=${embedHasStart}`,
   );
 }
 

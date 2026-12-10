@@ -13,16 +13,16 @@ import type { VideoItem } from '../lib/videos/helpers';
 
 /** 頁面文案（頁首簡介與 meta description 為開發者草擬，待業主確認） */
 const PAGE_TITLE = '星靈放映室 — 星靈織語 Starwoven';
-const PAGE_DESCRIPTION =
-  '星靈放映室：星靈織語 YouTube 頻道的完整影片與短影音，依發布時間由新到舊排列，點下封面即可直接播放。';
-const PAGE_INTRO = '這裡整理頻道的完整影片與短影音，依發布時間由新到舊排列；點下封面就能直接播放。';
+const PAGE_DESCRIPTION = '星靈放映室：完整影片與短影音，依發布時間由新到舊排列，點下封面即可直接播放。';
+const PAGE_INTRO = '這裡可看完整影片與短影音，依發布時間由新到舊排列；點下封面就能直接播放。';
 
 /** YouTube 頻道網址（沿用頁尾既有的頻道連結） */
 const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/channel/UCw30YbjMjchOx-lAYGfQUoQ';
 
 /**
- * 示範資料（第一步版型確認用；第二步搬進 CMS 時全數移除）：
- * 3 支完整影片（電腦版第一排 2 支、第二排 1 支）＋ 6 支頻道真實 Shorts。
+ * 版型用影片資料（第一步版型確認用）：
+ * - 3 支完整影片：版型示範片（外部頻道影片，標題帶「（示範用）」），第二步搬進 CMS 時移除。
+ * - 6 支短影音：頻道真實影片，標題、網址與發布日期於第二步保留並遷入內容 repo；其上標籤僅供本次版型檢視。
  */
 const videos: VideoItem[] = [
   {
@@ -166,7 +166,7 @@ const formatDate = (publishedAt: string): string =>
               </div>
 
               <div class="mt-4 space-y-3">
-                <h3 class="text-lg sm:text-xl font-bold text-heading tracking-wide leading-snug break-words">
+                <h3 class="text-lg sm:text-xl font-bold font-huninn text-heading tracking-wide leading-snug break-words">
                   {video.title}
                 </h3>
                 <p class="text-xs text-muted">{formatDate(video.publishedAt)}</p>
@@ -232,7 +232,7 @@ const formatDate = (publishedAt: string): string =>
               </div>
 
               <div class="mt-3 space-y-2">
-                <h3 class="text-sm sm:text-base font-bold text-heading leading-snug line-clamp-2 break-words">
+                <h3 class="text-sm sm:text-base font-bold font-huninn text-heading leading-snug line-clamp-2 break-words">
                   {video.title}
                 </h3>
                 {video.normalizedTags.length > 0 && (
