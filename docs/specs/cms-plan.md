@@ -432,7 +432,7 @@ VPS 工作區已於 2026-12-02 搬移並啟用於 `/srv/starwoven-workspace/`（
 技術驗證（2026-11-24）發現的問題；實測經過與數據見驗證紀錄。**狀態依 2026-12-06 之 repo 端證據逐項標示**；編輯者教學文件另案，尚未撰寫。
 
 1. **選填欄位留空會讓建置失敗**（狀態：**技術端已處理**）：Sveltia 對空白欄位寫入 `''`。schema 須把 `''` 視同未填（spike 已示範），所有選填日期／數字欄位比照；`public/admin/config.yml` 已設 `output.omit_empty_optional_fields: true`（空值不寫出），無須再查。
-   - **YAML 字串單引號防呆（`output.yaml.quote: single`，2026-12-31 補記）**：Sveltia 預設存檔不會替 `2026-01-10`、`true`、`12345` 等自由文字加引號，Astro YAML 會把未加引號的日期樣式解析成 `Date` 物件（或布林／數字），導致字串欄位驗證失敗、全站內容自動更新停住。`public/admin/config.yml` 已開啟 `output.yaml.quote: single`，**後續新增 collection 或欄位時不得移除此設定**；若新增日期型欄位（如 `pubDate`、`publishedAt`），build schema 須同時接受單引號字串與無引號 `Date`。
+   - **YAML 字串單引號防呆（`output.yaml.quote: single`，2026-12-31 補記）**：Sveltia 5.6.7 預設存檔會替 `true`、`12345` 等文字加引號，但不會替 `2026-01-10` 這種日期樣式的文字加；Astro YAML 會把它解析成 `Date` 物件，導致字串欄位驗證失敗、全站內容自動更新停住。`public/admin/config.yml` 已開啟 `output.yaml.quote: single`，**後續新增 collection 或欄位時不得移除此設定**；若新增日期型欄位（如 `pubDate`、`publishedAt`），build schema 須同時接受單引號字串與無引號 `Date`。
 2. **內文插圖會破圖，且建置抓不到**（**最優先**；狀態：**技術端已處理；教學另案**）：插圖存到全站 `/media/` 而非文章的 `images/`，且編輯器輸出 HTML（`<figure><a><img>`），Astro 不處理 → 線上 404。
    須指定內文欄位的圖片資料夾、限制編輯器只產生 Markdown 圖片（不含連結／圖說）；並在建置時檢查「內文引用的圖片是否存在」，不存在即建置失敗（2026-11-24 定案）。與第六節「內文不得含原始 HTML」一起處理。
 3. **動畫 GIF 不轉檔**（狀態：**技術端已處理；教學另案**）：不允許 GIF，以 `accept` 在後台擋，並設單檔大小上限（第八節）；寫進教學。
