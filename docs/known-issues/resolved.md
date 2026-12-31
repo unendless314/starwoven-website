@@ -175,7 +175,7 @@
 - **說明**：影片頁「星靈放映室」第一步版型的頁首簡介與 meta description 為開發者草擬之描述性文字（不含價格、次數或效果等對訪客的承諾）；頁內原 3 支示範長片與 6 支短影音標籤僅供版型確認。
 - **處理結果**：
   1. 業主已同意影片頁版型；開發窗口於 2026-12-31 決定頁首簡介與 meta description 沿用現有文字即視為定稿，日後業主要改再另外提出。
-  2. 第三輪 CMS 遷移已移除原 3 支示範長片、將 6 支短影音遷入內容 repo `videos/`、移除 `noindex` 並加入導覽列（DEC-093），同步移除 `docs/content-inventory.md` 第 10 節的待確認標記。詳見 `docs/specs/home-videos-cms-plan.md` 第六、七節。
+  2. 第三輪 CMS 遷移的程式、內容搬遷與文件已於本機完成（移除原 3 支示範長片、將 6 支短影音遷入內容 repo `videos/`、移除 `noindex` 並加入導覽列 DEC-093，同步移除 `docs/content-inventory.md` 第 10 節的待確認標記）；真實後台實測、push、部署與切換尚待人類執行。詳見 `docs/specs/home-videos-cms-plan.md` 第六、七節。
 
 ## 23. OpenAI 生成圖之商用授權條款待確認
 

@@ -75,7 +75,7 @@
 **G. 文件與素材同步**
 20. （第一批）`docs/content-inventory.md` 第 3.4 節（工作坊）改為「見 CMS」。
 21. （第二批）`docs/content-inventory.md` 第 3.3 節（交流會）改為「見 CMS」。
-22. （第二批）新版上線後刪除交流會專用舊圖 `public/assets/courses-g-meetup-v1.webp`、`public/assets/courses-l-meetup-divination-v1.webp`；共用檔與 `design-assets/` 歸檔副本保留不動。
+22. （第二批）新版上線後刪除交流會專用舊圖 `public/assets/courses-g-meetup-v1.webp`、`public/assets/courses-l-meetup-divination-v1.webp`；`design-assets/` 歸檔副本保留不動（當時保留的共用檔已於第三輪自 `public/assets/` 刪除，正本在內容 repo `workshops/images/`）。
 
 ## 五、未驗證前提（必列）
 
@@ -97,6 +97,6 @@
 | :--- | :--- | :--- | :--- |
 | 1 | 交流會排序 | 與工作坊相同，編輯者於後台調整顯示順序；欄位已補「排序」 | `cms-plan.md` 第五節第 3 小節；本檔第三節第 6 點、第四節 E |
 | 2 | 編輯者教學存放位置與形式 | 網站 repo `docs/ops/editor-guide-courses.md`、Markdown；不做網站公開教學頁 | 本檔第三節第 7 點、第四節 F |
-| 3 | 舊圖檔與歸檔副本 | 交流會專用舊圖新版上線後刪除；共用檔保留至輪播遷移；`design-assets/` 歸檔副本保留不動 | 本檔第二節、第四節 G |
+| 3 | 舊圖檔與歸檔副本 | 交流會專用舊圖新版上線後刪除；共用檔當時保留至輪播遷移（已於第三輪自 `public/assets/` 刪除，正本在內容 repo `workshops/images/`）；`design-assets/` 歸檔副本保留不動 | 本檔第二節、第四節 G |
 | 4 | 交流會無照片提示文字 | 「照片籌備中」 | 本檔第三節第 4 點、第四節 D |
 | 5 | `content-inventory.md` 同步時機 | 工作坊第 3.4 節於第一批、交流會第 3.3 節於第二批，同步改為「見 CMS」 | 本檔第二節、第四節 G |

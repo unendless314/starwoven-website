@@ -55,7 +55,7 @@
 | [`archive/phase0-answers.md`](archive/phase0-answers.md) | Phase 0 問答紀錄。 |
 | [`archive/cms-validation-2026-11.md`](archive/cms-validation-2026-11.md) | CMS 選型之一次性技術驗證證據。 |
 | [`archive/gacha-plan-rejected-options.md`](archive/gacha-plan-rejected-options.md) | 星靈扭蛋「已評估、暫不採用之方案」。 |
-| [`archive/booth-plan.md`](archive/booth-plan.md) | 星靈出攤試算表版舊規格（已退役；改由 CMS 維護，見 `specs/home-videos-cms-plan.md`）。 |
+| [`archive/booth-plan.md`](archive/booth-plan.md) | 星靈出攤試算表版舊規格（已歸檔、待部署切換；改由 CMS 維護，見 `specs/home-videos-cms-plan.md`）。 |
 
 ## 二、歸檔規則
 
