@@ -4,7 +4,7 @@
 > 來源依據：原站 Canva 網站原始資料與發布快取完全解析  
 > 規範遵循：依照 `AGENTS.md`，此文件為全站各頁面文案的唯一真實來源（Single Source of Truth），所有頁面切版時嚴格依此為準，不得憑空編造。
 >
-> **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 星靈專欄文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會、`../starwoven-content/home-slides` 首頁輪播海報）正本在內容 repo，由編輯者維護，不列入本文件之文案 SSOT 範圍。
+> **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 星靈專欄文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會、`../starwoven-content/home-slides` 首頁輪播海報、`../starwoven-content/reviews` 學員評價）正本在內容 repo，由編輯者維護，不列入本文件之文案 SSOT 範圍。
 
 ---
 
@@ -74,14 +74,7 @@
 
 ### 1.4 學員心聲與評價輪播（Testimonials Carousel）
 - **區塊標題**：學員真實回饋 — 每一次的心靈相遇，都是溫暖共鳴
-- **展示方式**：平滑自動輪播卡片（支援懸停暫停與觸控滑動）
-- **收錄真實 Google 商家與學員評價**：
-  1. **林熙玲**（Google 商家好評 / 5★）：很溫馨的命理身心靈教室！！課程很喜歡~大家也都很溫暖~空間很舒適！有一種讓人不想回家的吸引力~每次上完課還能聊個好幾小時捨不得回家🤣🤣
-  2. **ZhongKai**（Google 商家好評 / 5★）：非常棒的命理身心靈空間，授課設備完善、店家溝通無礙，不論是交流或者開班授課，都是高雄地區的好選擇。
-  3. **夏瞳（嶽燁嵐）**（塔羅團練 / Google 商家好評 / 5★）：有特別的塔羅團練！很活的學習與互相成長方式，很讚，很喜歡~
-  4. **Yuyu Chen**（Google 商家好評 / 5★）：總類豐富，想要東西方命理都有，環境優良，成員好相處💯❤️
-  5. **洣白**（Google 商家好評 / 5★）：很舒適的空間，內部人員相處也很不錯👍🏻
-  6. **黃憶雯**（Google 商家好評 / 5★）：身心靈聚會的好地方！✨
+- **評價內容**：見 CMS（`../starwoven-content/reviews/`）。不設頭像欄位（由姓名首字與 6 種既有漸層依排序輪流套用）；星等選填 1～5 整數，留空視為 5 星；1～2 則時每軌自動補滿至少 6 張維持順暢循環；0 則時整個評價區塊不顯示，許願池入口仍保留。
 
 
 ### 1.5 命理師介紹（已移除，整合至關於我們）

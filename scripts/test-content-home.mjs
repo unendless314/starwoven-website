@@ -34,6 +34,67 @@ const OFFICIAL_SLIDES = [
   },
 ];
 
+/** 正式遷移的 6 則學員評價預期順序與內容 */
+const OFFICIAL_REVIEWS = [
+  {
+    name: '林熙玲',
+    initial: '林',
+    gradient: 'from-[#11998E] to-[#38EF7D]',
+    source: 'Google 商家好評',
+    comment: '很溫馨的命理身心靈教室！！課程很喜歡~大家也都很溫暖~空間很舒適！有一種讓人不想回家的吸引力~每次上完課還能聊個好幾小時捨不得回家🤣🤣',
+  },
+  {
+    name: 'ZhongKai',
+    initial: 'Z',
+    gradient: 'from-[#4A90E2] to-[#144A75]',
+    source: 'Google 商家好評',
+    comment: '非常棒的命理身心靈空間，授課設備完善、店家溝通無礙，不論是交流或者開班授課，都是高雄地區的好選擇。',
+  },
+  {
+    name: '夏瞳（嶽燁嵐）',
+    initial: '夏',
+    gradient: 'from-[#8A2387] to-[#E94057]',
+    tag: '塔羅團練',
+    source: 'Google 商家好評',
+    comment: '有特別的塔羅團練！很活的學習與互相成長方式，很讚，很喜歡~',
+  },
+  {
+    name: 'Yuyu Chen',
+    initial: 'Y',
+    gradient: 'from-[#E94E77] to-[#C02942]',
+    source: 'Google 商家好評',
+    comment: '總類豐富，想要東西方命理都有，環境優良，成員好相處💯❤️',
+  },
+  {
+    name: '洣白',
+    initial: '洣',
+    gradient: 'from-[#00B4DB] to-[#0083B0]',
+    source: 'Google 商家好評',
+    comment: '很舒適的空間，內部人員相處也很不錯👍🏻',
+  },
+  {
+    name: '黃憶雯',
+    initial: '黃',
+    gradient: 'from-[#F7971E] to-[#FFD200]',
+    source: 'Google 商家好評',
+    comment: '身心靈聚會的好地方！✨',
+  },
+];
+
+/** 應讓建置失敗的評價案例：[名稱, frontmatter, 錯誤訊息須包含的字] */
+const reviewMustFail = [
+  ['評價缺姓名', 'comment: 很棒的體驗\n', '姓名必填'],
+  ['評價姓名為純空白', "name: '   '\ncomment: 很棒的體驗\n", '姓名不可為空'],
+  ['評價缺評論內容', 'name: 測試學員\n', '評論內容必填'],
+  ['評價評論內容為純空白', "name: 測試學員\ncomment: '   '\n", '評論內容不可為空'],
+  ['評價星等為 0', 'name: 測試學員\ncomment: 很棒的體驗\nrating: 0\n', '星等必須是 1 到 5 的整數'],
+  ['評價星等為 6', 'name: 測試學員\ncomment: 很棒的體驗\nrating: 6\n', '星等必須是 1 到 5 的整數'],
+  ['評價星等為小數 1.5', 'name: 測試學員\ncomment: 很棒的體驗\nrating: 1.5\n', '星等必須是 1 到 5 的整數'],
+  ['評價星等為數字字串', "name: 測試學員\ncomment: 很棒的體驗\nrating: '5'\n", '星等必須是 1 到 5 的整數'],
+  ['評價星等為非數字字串', "name: 測試學員\ncomment: 很棒的體驗\nrating: abc\n", '星等必須是 1 到 5 的整數'],
+  ['評價排序為布林值', 'name: 測試學員\ncomment: 很棒的體驗\norder: false\n', '排序必須是數字'],
+];
+
 /** 應讓建置失敗的海報案例：[名稱, frontmatter, 錯誤訊息須包含的字] */
 const slideMustFail = [
   ['海報缺圖片欄位', 'alt: 測試海報\n', 'image'],
@@ -105,7 +166,24 @@ function checkSlideImage(innerHtml) {
   return problems;
 }
 
-/** 檢查正式內容建置出的首頁 4 張輪播海報 */
+/** 擷取學員評價區塊（#testimonials-section）與兩條軌道 */
+function extractTestimonials(html) {
+  const start = html.indexOf('id="testimonials-section"');
+  if (start < 0) return '';
+  const end = html.indexOf('</section>', start);
+  return end < 0 ? html.slice(start) : html.slice(start, end);
+}
+
+/** 擷取軌道 1（第一條 .testimonial-track）內的卡片 HTML 片段 */
+function extractTrack1Cards(sectionHtml) {
+  const tracks = sectionHtml.split(/<div class="testimonial-track\b/);
+  if (tracks.length < 3) return { trackCount: tracks.length - 1, cards: [] };
+  const track1 = tracks[1];
+  const cards = track1.split(/<div class="testimonial-card\b/).slice(1);
+  return { trackCount: tracks.length - 1, cards };
+}
+
+/** 檢查正式內容建置出的首頁 4 張輪播海報與 6 則學員評價 */
 export function checkOfficialHome(html, { report }) {
   const carousel = extractHeroCarousel(html);
   const slides = extractSlideBlocks(carousel);
@@ -149,12 +227,41 @@ export function checkOfficialHome(html, { report }) {
     '正式內容：首頁 4 張輪播海報順序、連結、無連結狀態與響應式圖片正確',
     problems.join('、'),
   );
+
+  // 正式內容：6 則學員評價順序、原文、首字、6 色漸層與星等
+  const section = extractTestimonials(html);
+  const { trackCount, cards } = extractTrack1Cards(section);
+  const reviewProblems = [];
+  if (!section) reviewProblems.push('缺少 #testimonials-section');
+  if (trackCount !== 2) reviewProblems.push(`軌道數為 ${trackCount}（預期 2）`);
+  if (cards.length !== OFFICIAL_REVIEWS.length) {
+    reviewProblems.push(`軌道 1 卡片數為 ${cards.length}（預期 ${OFFICIAL_REVIEWS.length}）`);
+  } else {
+    OFFICIAL_REVIEWS.forEach((expected, i) => {
+      const card = cards[i];
+      if (!card.includes(expected.name)) reviewProblems.push(`第 ${i + 1} 則缺姓名「${expected.name}」`);
+      if (!card.includes(`「${expected.comment}」`)) reviewProblems.push(`第 ${i + 1} 則評論原文不符`);
+      if (!card.includes(expected.gradient)) reviewProblems.push(`第 ${i + 1} 則漸層色不符`);
+      if (!card.includes(`>${expected.initial}<`) && !card.includes(`>${expected.initial}\n`) && !new RegExp(`>\\s*${expected.initial}\\s*</div>`).test(card)) {
+        reviewProblems.push(`第 ${i + 1} 則頭像首字不符`);
+      }
+      if (!card.includes('★★★★★')) reviewProblems.push(`第 ${i + 1} 則缺 5 星`);
+      if (expected.tag && !card.includes(expected.tag)) reviewProblems.push(`第 ${i + 1} 則缺標籤「${expected.tag}」`);
+      if (expected.source && !card.includes(expected.source)) reviewProblems.push(`第 ${i + 1} 則缺來源「${expected.source}」`);
+    });
+  }
+  report(
+    reviewProblems.length === 0,
+    '正式內容：首頁 6 則學員評價順序、原文、首字、6 色漸層與星等正確',
+    reviewProblems.join('、'),
+  );
 }
 
 /** 執行首頁共用 helper、設定同步與海報 collection 測試 */
 export function runHomeTests({
   root,
   homeSlidesDir,
+  reviewsDir,
   sveltiaGetRegex,
   writeEntry,
   resetDir,
@@ -165,6 +272,7 @@ export function runHomeTests({
   report,
 }) {
   const writeSlide = (slug, frontmatter) => writeEntry(homeSlidesDir, slug, frontmatter);
+  const writeReview = (slug, frontmatter) => writeEntry(reviewsDir, slug, frontmatter);
 
   // ---- 記憶體內檢查（不需建置） ----
   {
@@ -190,7 +298,8 @@ export function runHomeTests({
   {
     const configText = readFileSync(join(root, 'public/admin/config.yml'), 'utf8');
     const sectionStart = configText.indexOf('- name: home-slides');
-    const section = sectionStart >= 0 ? configText.slice(sectionStart) : '';
+    const nextSection = configText.indexOf('- name: reviews', sectionStart + 1);
+    const section = sectionStart >= 0 ? configText.slice(sectionStart, nextSection >= 0 ? nextSection : undefined) : '';
     const linkStart = section.indexOf('- name: link');
     const linkBlock = linkStart >= 0 ? section.slice(linkStart) : '';
     const patternLine = linkBlock
@@ -207,6 +316,16 @@ export function runHomeTests({
       patternOk && noDefault,
       '後台 home-slides 連結 pattern 與 external-url.ts 一致且不設 default',
       patternOk && noDefault ? '' : `patternOk=${patternOk}、noDefault=${noDefault}`,
+    );
+
+    // 後台 reviews：任何選填欄位都不設 default，也不設頭像欄位
+    const reviewsSection = nextSection >= 0 ? configText.slice(nextSection) : '';
+    const reviewsNoDefault = reviewsSection.length > 0 && !/\bdefault\s*:/m.test(reviewsSection);
+    const reviewsNoAvatar = !/\bname:\s*avatar/i.test(reviewsSection);
+    report(
+      reviewsNoDefault && reviewsNoAvatar,
+      '後台 reviews 不設任何選填欄位 default 且不設頭像欄位',
+      reviewsNoDefault && reviewsNoAvatar ? '' : `noDefault=${reviewsNoDefault}、noAvatar=${reviewsNoAvatar}`,
     );
   }
 
@@ -343,6 +462,108 @@ export function runHomeTests({
     report(
       ok,
       '應通過：海報 http(s) 連結、外連屬性與 order／id 排序正確',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // ---- 學員評價：建置案例 ----
+  // 缺目錄：整區消失，許願池入口仍在
+  cleanupFixtures();
+  resetDir(reviewsDir);
+  {
+    const { code, out } = build();
+    const html = code === 0 ? homePage() : '';
+    const problems = [];
+    if (html.includes('id="testimonials-section"') || html.includes('學員真實回饋')) {
+      problems.push('0 則時不應輸出評價區塊');
+    }
+    if (!html.includes('href="/wishlist"')) problems.push('0 則時許願池入口不見了');
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：沒有 reviews/ 目錄（整區不輸出，許願池入口保留）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // 空目錄（無 .md）
+  resetDir(reviewsDir);
+  mkdirSync(reviewsDir, { recursive: true });
+  {
+    const { code, out } = build();
+    const html = code === 0 ? homePage() : '';
+    const problems = [];
+    if (html.includes('id="testimonials-section"') || html.includes('學員真實回饋')) {
+      problems.push('0 則時不應輸出評價區塊');
+    }
+    if (!html.includes('href="/wishlist"')) problems.push('0 則時許願池入口不見了');
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：reviews/ 存在但沒有 .md（整區不輸出，許願池入口保留）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  for (const [name, frontmatter, expected] of reviewMustFail) {
+    cleanupFixtures();
+    writeReview('zz-review-fail', frontmatter);
+    const { code, out } = build();
+    const ok = code !== 0 && out.includes(expected);
+    report(ok, `應失敗：${name}`, ok ? '' : `exit=${code}，輸出未含「${expected}」\n${out.slice(-800)}`);
+  }
+
+  // 1 則評價（rating 留空 → 預設 5 星；每軌重複至 6 張，第 2～6 張 aria-hidden）
+  {
+    cleanupFixtures();
+    writeReview('one-review', "name: 單則學員\ncomment: 很棒的課程\nrating: ''\n");
+    const { code, out } = build();
+    const section = code === 0 ? extractTestimonials(homePage()) : '';
+    const { trackCount, cards } = extractTrack1Cards(section);
+    const problems = [];
+    if (trackCount !== 2) problems.push(`軌道數為 ${trackCount}（預期 2）`);
+    if (cards.length !== 6) problems.push(`1 則時單軌卡片數為 ${cards.length}（預期 6）`);
+    const cardOpenTag = (c) => c.slice(0, c.indexOf('>'));
+    if (cards[0] && /aria-hidden="true"/.test(cardOpenTag(cards[0]))) {
+      problems.push('第一張正本不應為 aria-hidden');
+    }
+    const hiddenCopies = cards.slice(1).filter((c) => /aria-hidden="true"/.test(cardOpenTag(c))).length;
+    if (hiddenCopies !== 5) problems.push(`額外複製卡 aria-hidden 數為 ${hiddenCopies}（預期 5）`);
+    if (cards[0] && !cards[0].includes('★★★★★')) problems.push('留空 rating 應顯示 5 星');
+    if (cards[0] && !cards[0].includes('from-[#11998E] to-[#38EF7D]')) problems.push('第 1 張漸層色不符');
+    if (!section.includes('--marquee-duration: 38s')) problems.push('6 張單軌動畫秒數應為 38s');
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：只有 1 則評價（留空星等為 5、每軌補滿 6 張、複製品 aria-hidden）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // 2 則評價（order 與缺值排序、4 星與 5 星、每軌補滿 6 張、前 2 張可見其餘 4 張 aria-hidden）
+  {
+    cleanupFixtures();
+    writeReview('b-second', 'name: 乙學員\ncomment: 第二則評論\nrating: 4\n');
+    writeReview('a-first', 'name: 甲學員\ncomment: 第一則評論\norder: 1\n');
+    const { code, out } = build();
+    const section = code === 0 ? extractTestimonials(homePage()) : '';
+    const { cards } = extractTrack1Cards(section);
+    const problems = [];
+    if (cards.length !== 6) problems.push(`2 則時單軌卡片數為 ${cards.length}（預期 6）`);
+    if (!cards[0]?.includes('甲學員') || !cards[1]?.includes('乙學員')) {
+      problems.push('排序不符（有 order 者應在前）');
+    }
+    if (!cards[0]?.includes('★★★★★')) problems.push('第 1 則缺 5 星');
+    if (!cards[1]?.includes('★★★★') || cards[1]?.includes('★★★★★')) problems.push('第 2 則應為 4 星');
+    if (!cards[0]?.includes('from-[#11998E] to-[#38EF7D]') || !cards[1]?.includes('from-[#4A90E2] to-[#144A75]')) {
+      problems.push('前兩張漸層色循環不符');
+    }
+    const visibleCount = cards.filter((c) => !/aria-hidden="true"/.test(c.slice(0, c.indexOf('>')))).length;
+    if (visibleCount !== 2) problems.push(`螢幕報讀可見卡片數為 ${visibleCount}（預期 2）`);
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：2 則評價（排序、4／5 星、漸層循環、每軌 6 張且僅前 2 張對螢幕報讀可見）',
       ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
     );
   }

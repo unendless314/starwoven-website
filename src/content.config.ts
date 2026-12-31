@@ -13,6 +13,7 @@ const BLOG_DIR = resolve(CONTENT_DIR, 'blog');
 const WORKSHOPS_DIR = resolve(CONTENT_DIR, 'workshops');
 const MEETUPS_DIR = resolve(CONTENT_DIR, 'meetups');
 const HOME_SLIDES_DIR = resolve(CONTENT_DIR, 'home-slides');
+const REVIEWS_DIR = resolve(CONTENT_DIR, 'reviews');
 
 // 防呆：目錄不存在或非目錄時，glob 只會警告並產出零篇文章，必須改為建置失敗
 if (!existsSync(BLOG_DIR) || !statSync(BLOG_DIR).isDirectory()) {
@@ -67,6 +68,15 @@ const externalUrl = z.preprocess(
   (v) => (typeof v === 'string' ? v.trim() : v),
   z.string().refine(isValidExternalUrl, { error: EXTERNAL_URL_HINT }),
 );
+
+/**
+ * 評價星等：只接受 1～5 的整數（不轉型字串或布林；空白／缺值交由外層 blank + default(5) 處理）。
+ */
+const reviewRating = z
+  .number({ error: '星等必須是 1 到 5 的整數' })
+  .int('星等必須是 1 到 5 的整數')
+  .min(1, '星等必須是 1 到 5 的整數')
+  .max(5, '星等必須是 1 到 5 的整數');
 
 const blog = defineCollection({
   // 只收 .md：.mdx 可在建置時執行程式（CMS 規格書第六節第 1 點）
@@ -208,4 +218,22 @@ const homeSlides = defineCollection({
     }),
 });
 
-export const collections = { blog, workshops, meetups, 'home-slides': homeSlides };
+/**
+ * 學員評價（home-videos-cms-plan 第四節）。
+ * 姓名與評論內容必填；星等留空視為 5，不設頭像欄位；
+ * 沒有任何一筆是合法狀態（整區不輸出，許願池入口保留），故目錄不存在或沒有 .md 都不視為錯誤。
+ */
+const reviews = defineCollection({
+  // 只收 .md（CMS 規格書第六節第 1 點）
+  loader: glob({ pattern: '**/*.md', base: pathToFileURL(REVIEWS_DIR) }),
+  schema: z.object({
+    name: requiredText('姓名'),
+    comment: requiredText('評論內容'),
+    tag: blank(z.string().trim().optional()),
+    source: blank(z.string().trim().optional()),
+    rating: blank(reviewRating.default(5)),
+    order: blank(orderNumber.optional()),
+  }),
+});
+
+export const collections = { blog, workshops, meetups, 'home-slides': homeSlides, reviews };

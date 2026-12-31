@@ -31,6 +31,7 @@ cpSync(sourceBlogDir, blogDir, { recursive: true });
 const workshopsDir = join(tempRoot, 'workshops');
 const meetupsDir = join(tempRoot, 'meetups');
 const homeSlidesDir = join(tempRoot, 'home-slides');
+const reviewsDir = join(tempRoot, 'reviews');
 
 const astroBin = join(root, 'node_modules/astro/bin/astro.mjs');
 // 每次執行用唯一檔名，且只寫入不存在的檔案、只刪自己建立的檔案：絕不碰到同名的真實文章
@@ -615,6 +616,7 @@ try {
   runHomeTests({
     root,
     homeSlidesDir,
+    reviewsDir,
     sveltiaGetRegex,
     writeEntry,
     resetDir,

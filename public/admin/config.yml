@@ -187,3 +187,30 @@ collections:
           - '/^https?://[^\s/?#]+(?:[/?#][^\s]*)?$/i'
           - '只接受以 https:// 或 http:// 開頭的完整網址'
       # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填
+  - name: reviews
+    label: 學員評價
+    label_singular: 評價
+    folder: /reviews
+    create: true
+    extension: md
+    format: frontmatter
+    # 檔名由系統產生（12 碼十六進位），編輯者不能改（撞名時後端自動加 -數字）
+    slug:
+      template: '{{uuid_short}}'
+      editable: false
+    reorder: true
+    summary: '{{name}}'
+    fields:
+      - { name: name, label: 姓名, widget: string, hint: 照評論者公開顯示的名稱填寫 }
+      - { name: comment, label: 評論內容, widget: text, hint: 請只放真實評價並照原文貼上，不得自行撰寫或改寫 }
+      - { name: tag, label: 課程標籤, widget: string, required: false, hint: 選填，例如「塔羅團練」 }
+      - { name: source, label: 來源, widget: string, required: false, hint: 選填，例如「Google 商家好評」 }
+      - name: rating
+        label: 星等
+        widget: number
+        value_type: int
+        min: 1
+        max: 5
+        required: false
+        hint: 留空顯示 5 星（1～5 的整數）
+      # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填

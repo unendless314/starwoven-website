@@ -1,0 +1,114 @@
+---
+/**
+ * 首頁學員心聲與評價輪播區（reviews collection，正本在內容 repo 的 reviews/）。
+ * 規則見 docs/specs/home-videos-cms-plan.md 第四節：
+ * - 依共用 sortByOrder 排序，6 種頭像漸層依排序後 index 輪流套用
+ * - 筆數少（1～2 筆）時每軌重複至至少 6 張並等比調整動畫秒數維持原速，額外複製品以 aria-hidden 隱藏
+ * - 0 筆時整區（標題、說明、跑馬燈）不輸出，保留許願池入口
+ */
+import { getCollection } from 'astro:content';
+import { sortByOrder } from '../../lib/content/sort';
+import TestimonialCard from './testimonial-card.astro';
+
+/** 既有 6 種頭像漸層配色，依排序後順序輪流套用 */
+const AVATAR_GRADIENTS = [
+  'bg-gradient-to-br from-[#11998E] to-[#38EF7D]',
+  'bg-gradient-to-br from-[#4A90E2] to-[#144A75]',
+  'bg-gradient-to-br from-[#8A2387] to-[#E94057]',
+  'bg-gradient-to-br from-[#E94E77] to-[#C02942]',
+  'bg-gradient-to-br from-[#00B4DB] to-[#0083B0]',
+  'bg-gradient-to-br from-[#F7971E] to-[#FFD200]',
+] as const;
+
+const reviews = sortByOrder(await getCollection('reviews'));
+const repeatCount = reviews.length > 0 ? Math.max(1, Math.ceil(6 / reviews.length)) : 0;
+
+const trackItems = Array.from({ length: repeatCount }, (_, repeatIdx) =>
+  reviews.map((entry, idx) => ({
+    name: entry.data.name,
+    comment: entry.data.comment,
+    tag: entry.data.tag,
+    source: entry.data.source,
+    rating: entry.data.rating,
+    avatarBg: AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length],
+    ariaHidden: repeatIdx > 0,
+  })),
+).flat();
+
+/** 6 張時維持原本 38s，張數變化時等比調整以維持一致捲動速度 */
+const durationSeconds = Number(((38 * trackItems.length) / 6).toFixed(1));
+---
+
+<!-- ======================================================== -->
+<!-- 學員心聲與評價輪播區 (Testimonials Carousel)            -->
+<!-- ======================================================== -->
+{reviews.length > 0 && (
+  <div id="testimonials-section" class="pt-14 sm:pt-20 space-y-8">
+    <!-- 區塊標題 -->
+    <div class="text-center space-y-3">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-tint border border-line-strong text-star-indigo-dark dark:text-moon-blue text-xs sm:text-sm font-huninn tracking-widest transition-colors">
+        <span>✦</span>
+        <span>學員真實回饋</span>
+        <span>✦</span>
+      </div>
+      <h3 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-heading font-huninn tracking-wider transition-colors">
+        每一次的心靈相遇，都是溫暖共鳴
+      </h3>
+      <p class="text-sm sm:text-base text-body font-huninn max-w-xl mx-auto transition-colors">
+        陪伴你從理解走向實踐，傾聽每一位在星靈織語探索生命的真實感受。
+      </p>
+    </div>
+
+    <!-- 輪播容器（平滑無限循環，懸停暫停） -->
+    <div class="relative w-full overflow-hidden py-4 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8">
+      <!-- 左右兩側柔和漸層遮罩 -->
+      <div class="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-28 bg-gradient-to-r from-light-bg dark:from-night to-transparent z-10 transition-colors"></div>
+      <div class="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-28 bg-gradient-to-l from-light-bg dark:from-night to-transparent z-10 transition-colors"></div>
+
+      <!-- 輪播軌道（雙軌道無縫對接，消除縫隙瞬跳） -->
+      <div
+        class="testimonial-marquee-wrapper flex overflow-hidden"
+        style={`--marquee-duration: ${durationSeconds}s;`}
+      >
+        <!-- 軌道 1（僅第一輪對螢幕報讀可見，為補滿軌道重複的卡片標記 aria-hidden） -->
+        <div class="testimonial-track flex gap-5 sm:gap-6 shrink-0 pr-5 sm:pr-6">
+          {trackItems.map((item) => (
+            <TestimonialCard {...item} />
+          ))}
+        </div>
+
+        <!-- 軌道 2（複製軌道，無縫銜接並加入 aria-hidden 避免無障礙重複朗讀） -->
+        <div class="testimonial-track flex gap-5 sm:gap-6 shrink-0 pr-5 sm:pr-6" aria-hidden="true">
+          {trackItems.map((item) => (
+            <TestimonialCard {...item} ariaHidden={false} />
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+<style>
+  @keyframes marquee-scroll {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+
+  .testimonial-marquee-wrapper {
+    display: flex;
+    width: max-content;
+  }
+
+  .testimonial-track {
+    display: flex;
+    animation: marquee-scroll var(--marquee-duration, 38s) linear infinite;
+  }
+
+  .testimonial-marquee-wrapper:hover .testimonial-track {
+    animation-play-state: paused;
+  }
+</style>
