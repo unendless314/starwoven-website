@@ -23,8 +23,8 @@
 - **此為既有內容的一次性搬家，不是開發者代擬內容**：文字一律以現行頁面與 `docs/content-inventory.md` 為準，開發端不改寫、不潤稿、不補寫；不套用 `AGENTS.md`「No fabrication」中「開發者草擬文案」那套流程。搬完由運維接手維護（CMS 維護內容正本在內容 repo，屬 `AGENTS.md`「CMS 維護內容除外」）。
 - 圖片隨內容一併搬入內容 repo。**網站 repo 舊圖檔與歸檔副本之處理（2026-12-08 定案）**：
   - 交流會專用圖（`courses-g-meetup-v1.webp`、`courses-l-meetup-divination-v1.webp`）：**新版上線後刪除**網站 repo `public/assets/` 舊檔。
-  - **共用檔**（`home-announcement-202611-orgonite-v1.webp` 同時用於首頁輪播與工作坊海報）：網站 repo **保留**，待首頁輪播遷移（`cms-plan.md` 第四階段）後再處理。
-  - `design-assets/` 歸檔副本**保留不動**；`docs/image-prompts.md` 登錄亦不動（素材登錄表以「課程-A」等作為圖片代號，屬另一用途，不受卡片代碼移除影響）。
+  - **共用檔**（`home-announcement-202611-orgonite-v1.webp` 同時用於首頁輪播與工作坊海報）：當時決議網站 repo 暫時保留，待首頁輪播遷移（`cms-plan.md` 第四階段）後再處理；**第三輪已完成處理**：該檔已自 `public/assets/` 刪除，正本存於內容 repo `workshops/images/`。
+  - `design-assets/` 歸檔副本**保留不動**；當時決議 `docs/image-prompts.md` 登錄不動（素材登錄表以「課程-A」等作為圖片代號，屬另一用途，不受卡片代碼移除影響）；**第三輪刪除 5 張舊 `public/assets/` 圖後，`docs/image-prompts.md` 僅同步更新這 5 張素材的現況與遷移去向，生成歷史保留不動**。
 - **文件同步（2026-12-08 定案）**：`docs/content-inventory.md` 第 3.4 節（工作坊）於**第一批**同步改為「見 CMS」；第 3.3 節（交流會）於**第二批**同步改為「見 CMS」。
 - 搬入內容 repo 之檔案仍受 `cms-plan.md` 第六節（內容安全）與第八節（圖片 WebP Q85、最大寬度 1920、單檔上限 2 MB）約束。
 

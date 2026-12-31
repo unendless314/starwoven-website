@@ -381,15 +381,15 @@ VPS 工作區已於 2026-12-02 搬移並啟用於 `/srv/starwoven-workspace/`（
 | `AGENTS.md`「Styling conventions」 | 已同步：刪除「粗體緊鄰全形引號時改用 `<strong>`」（第六節第 2 點換引擎後不再需要）；既有部落格的 `<strong>` 已隨文章搬入內容 repo 並改回 `**` |
 | `AGENTS.md`「Deployment」 | 已同步：`/srv/starwoven-workspace/` 路徑、三帳號分工與兩種部署流程（工作區頂層 `AGENTS.md` 同步；2026-12-02 已完成搬遷與上線） |
 
-**待後續階段遷移時處理**（第 2 階段工作坊、第 3 階段交流會、第 4 階段輪播與影片頁、第 5 階段星靈出攤）
+**後續階段遷移處理狀態**（第 2 階段工作坊、第 3 階段交流會、第 4 階段輪播／評價／影片頁、第 5 階段星靈出攤）
 
 | 對象 | 狀態 |
 | :--- | :--- |
-| `decisions.md` DEC-086（首頁輪播） | 輪播遷移後改寫：海報由業主在 CMS 直接上傳（WebP 存於內容 repo），不再存放 `public/assets/` 與 `design-assets/sd-assets/`；**海報原檔只留在業主的 Canva**（2026-11-24 定案），不再歸檔於 `design-assets/announcements/`。保底圖規則改為「不留保底圖、無海報時顯示提示框」（第五節第 4 小節） |
+| `decisions.md` DEC-086（首頁輪播） | 第三輪已完成改寫（詳見 `decisions.md` DEC-086）：海報改由編輯者在 CMS 直接上傳（WebP 存於內容 repo），不再存放 `public/assets/` 與 `design-assets/sd-assets/`；連結由編輯者自訂且不設預設值；不留保底圖、無海報時顯示提示框；海報原檔只留在業主的 Canva |
 | `decisions.md` DEC-067；[`docs/archive/booth-plan.md`](../archive/booth-plan.md)（星靈出攤） | 第三輪已完成遷移：DEC-067 末句已同步（不再以出攤為現行 Apps Script 範例；DEC-038 為課程許願池，維持不變），試算表版舊規格已歸檔至 `docs/archive/booth-plan.md` |
-| `content-inventory.md` | 第 1.1 節（輪播）、第 3.3 節（交流會）、第 3.4 節（工作坊）及部落格相關記載，遷移後改為「見 CMS」 |
-| `known-issues/README.md` 第 22 項 | 工作坊（第 2 階段）遷移後改由編輯者在 CMS 處理 |
-| `design-assets/announcements/` | 輪播遷移後封存退役（不刪除既有原檔、不再放新檔）；網站用的 WebP 仍保存在內容 repo |
+| `content-inventory.md` | 第 1.1 節（出攤、輪播）、第 1.4 節（學員評價）、第 3.3 節（交流會）、第 3.4 節（工作坊）、第 10 節（星靈放映室）及部落格相關記載，皆已改為「見 CMS」 |
+| `known-issues/README.md` 第 22 項 | 工作坊（第 2 階段）遷移後改由編輯者在 CMS 處理（影片頁第 22 項亦已於第三輪結案並移入 `resolved.md`） |
+| `design-assets/announcements/` | 第三輪已完成封存（`README.md` 已改為「已封存，不再新增」，不刪除既有原檔）；網站用的 WebP 保存在內容 repo |
 
 ---
 
