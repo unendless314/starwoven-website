@@ -96,7 +96,7 @@
 - **正式公開**：移除 `noindex`；導覽列新增「**星靈放映室**」，放在「星靈專欄」之後，桌機與手機選單皆要有。
 - 導覽列增為 7 項後，在桌機選單開始顯示的最小寬度（1024px）起不得換行、重疊或擠壓 Logo。空間不足時調整間距或選單切換寬度，不得改動名稱。
 - 新路由正式加入導覽屬 IA 變更，立 **DEC-093**。
-- 頁首簡介與 meta description 先以現有草擬文字上線，`known-issues` 第 22 項保留至業主確認。
+- 頁首簡介與 meta description 沿用現有文字，本輪上線後即視為定稿，`known-issues` 第 22 項結案；業主日後要改再另外提出（2026-12-31 開發窗口決定）。
 
 ## 七、文件與素材同步
 
@@ -106,7 +106,7 @@
 | `docs/content-inventory.md` | 輪播、學員評價、星靈出攤與影片卡片改為「見 CMS」；影片頁的索引與導覽列說明更新 |
 | `AGENTS.md`、`.env.example` | 更新網站 IA、內容來源；移除出攤環境變數 |
 | `docs/specs/booth-plan.md` | 標為退役，依 `docs/README.md` 歸檔規則處理 |
-| `docs/known-issues/README.md` | 更新第 22 項現況 |
+| `docs/known-issues/README.md`、`resolved.md` | 第 22 項結案，依現行做法移至 `resolved.md`；同時移除 `content-inventory.md` 第 10 節的「待業主確認」標記 |
 | `docs/ops/editor-guide-home-videos.md` | 新增編輯者教學，涵蓋四項的新增、修改、刪除、排序、空白時的顯示，並說明網站不會自動下架，過期的出攤與海報要刪除或保留由編輯者決定 |
 | 網站 repo 舊圖 | 已搬入的 4 張海報，以及 `courses-cms-plan.md` 註明待輪播遷移後處理的 `home-announcement-202611-orgonite-v1.webp`，確認沒有任何程式引用後自 `public/assets/` 刪除；其他已下架舊圖不動 |
 | `design-assets/announcements/` | 封存：既有原檔不刪，不再放新檔 |
