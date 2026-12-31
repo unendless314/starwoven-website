@@ -287,6 +287,10 @@ export function checkOfficialHome(html, { root, report }) {
     if (html.includes(forbidden)) boothProblems.push(`首頁 HTML 殘留「${forbidden}」`);
   }
   const astroDir = join(root, 'dist/client/_astro');
+  let hasBoothGaHandler =
+    html.includes('booth_link_click') &&
+    html.includes('destination_host') &&
+    html.includes('stopPropagation');
   if (existsSync(astroDir)) {
     for (const file of readdirSync(astroDir)) {
       if (!file.endsWith('.js') && !file.endsWith('.mjs')) continue;
@@ -294,11 +298,17 @@ export function checkOfficialHome(html, { root, report }) {
       for (const forbidden of ['__boothJsonp_', 'booth_load_error']) {
         if (js.includes(forbidden)) boothProblems.push(`bundle ${file} 殘留「${forbidden}」`);
       }
+      if (js.includes('booth_link_click') && js.includes('destination_host') && js.includes('stopPropagation')) {
+        hasBoothGaHandler = true;
+      }
     }
+  }
+  if (!hasBoothGaHandler) {
+    boothProblems.push('bundle 缺少 booth_link_click／destination_host／stopPropagation 處理');
   }
   report(
     boothProblems.length === 0,
-    '正式內容：星靈出攤為建置時 HTML，產物無舊 JSONP／skeleton／booth_load_error',
+    '正式內容：星靈出攤為建置時 HTML，產物無舊 JSONP／skeleton／booth_load_error 且保留 GA 防冒泡處理',
     boothProblems.join('、'),
   );
 }
@@ -345,6 +355,14 @@ export function runHomeTests({
 
   {
     const configText = readFileSync(join(root, 'public/admin/config.yml'), 'utf8');
+    // 全站 output.yaml.quote: single，避免 YYYY-MM-DD 等自由文字被 YAML 解析為 Date 物件
+    const outputBlock = configText.match(/^output:\r?\n((?:[ \t]+.*\r?\n?)*)/m)?.[1] ?? '';
+    const hasYamlSingleQuote = /^[ \t]+yaml:\r?\n[ \t]+quote:[ \t]*single[ \t]*$/m.test(outputBlock);
+    report(
+      hasYamlSingleQuote,
+      '後台 output.yaml.quote 設為 single（避免 YYYY-MM-DD 等自由文字被 YAML 轉成 Date）',
+      hasYamlSingleQuote ? '' : 'config.yml 的 output 區塊缺少 yaml.quote: single',
+    );
     const sectionStart = configText.indexOf('- name: home-slides');
     const nextSection = configText.indexOf('- name: reviews', sectionStart + 1);
     const section = sectionStart >= 0 ? configText.slice(sectionStart, nextSection >= 0 ? nextSection : undefined) : '';
@@ -777,6 +795,27 @@ export function runHomeTests({
     report(
       ok,
       '應通過：4 場出攤（只顯示前 3 場、sm:grid-cols-3、order／id 排序正確）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // YAML 單引號字串（對應 output.yaml.quote: single）：日期樣式、純數字、布林與特殊字元皆原樣建置顯示
+  {
+    cleanupFixtures();
+    writeBooth(
+      'yaml-quoted-scalars',
+      "title: 'true: #市集 @高雄'\ndate: '2026-01-10'\ntime: '12:00-18:00'\nlocation: '12345'\norder: 1\n",
+    );
+    const { code, out } = build();
+    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const problems = [];
+    for (const expected of ['true: #市集 @高雄', '2026-01-10', '12:00-18:00', '12345']) {
+      if (!section.includes(expected)) problems.push(`未原樣顯示「${expected}」`);
+    }
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：出攤以單引號寫入日期樣式（2026-01-10）、數字、布林與特殊字元皆原樣顯示',
       ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
     );
   }

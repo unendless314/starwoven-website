@@ -7,6 +7,9 @@ backend:
 
 output:
   omit_empty_optional_fields: true
+  # 所有字串欄位一律加單引號，避免 YYYY-MM-DD 等自由文字被 Astro YAML 解析為 Date 物件
+  yaml:
+    quote: single
 
 # 全站預設（Sveltia 要求必填）；blog 欄目與內文另覆寫為文章相對的 images/
 media_folder: /media

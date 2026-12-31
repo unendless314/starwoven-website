@@ -45,7 +45,7 @@ const created = new Set();
 const MARKER = '# content-safety-test-fixture（scripts/test-content-safety.mjs 產生，可刪除）';
 
 const fm = (extra = '') =>
-  `---\n${MARKER}\ntitle: 測試\ndescription: 測試\npubDate: 2026-11-24\n${extra}---\n\n`;
+  `---\n${MARKER}\ntitle: 測試\ndescription: 測試\n${extra.includes('pubDate:') ? '' : 'pubDate: 2026-11-24\n'}${extra}---\n\n`;
 
 /** 應讓建置失敗的案例：[名稱, 內文, 錯誤訊息須包含的字] */
 const mustFail = [
@@ -130,6 +130,12 @@ const mustPass = [
     "coverImage: './images/blog-a-akashic-light-v1.webp'\n",
     '外部內容插圖：\n\n![相對插圖](./images/blog-b-akashic-intro-v1.webp)',
     ['src="/_astro/blog-a-akashic-light-v1', '480w', '960w', 'alt="相對插圖"', 'blog-b-akashic-intro-v1'],
+  ],
+  [
+    '單引號日期與布林值（相容 output.yaml.quote: single）',
+    "pubDate: '2026-11-24'\nupdatedDate: '2026-12-01'\nfeatured: false\n",
+    '內文',
+    ['2026'],
   ],
 ];
 
