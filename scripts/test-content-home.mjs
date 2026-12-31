@@ -287,10 +287,11 @@ export function checkOfficialHome(html, { root, report }) {
     if (html.includes(forbidden)) boothProblems.push(`首頁 HTML 殘留「${forbidden}」`);
   }
   const astroDir = join(root, 'dist/client/_astro');
-  let hasBoothGaHandler =
-    html.includes('booth_link_click') &&
-    html.includes('destination_host') &&
-    html.includes('stopPropagation');
+  const boothGaPattern =
+    /a\[data-booth-card\]\[data-booth-host\][\s\S]*?booth_link_click[\s\S]*?destination_host[\s\S]*?stopPropagation/;
+  let hasBoothGaHandler = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].some((m) =>
+    boothGaPattern.test(m[1]),
+  );
   if (existsSync(astroDir)) {
     for (const file of readdirSync(astroDir)) {
       if (!file.endsWith('.js') && !file.endsWith('.mjs')) continue;
@@ -298,13 +299,13 @@ export function checkOfficialHome(html, { root, report }) {
       for (const forbidden of ['__boothJsonp_', 'booth_load_error']) {
         if (js.includes(forbidden)) boothProblems.push(`bundle ${file} 殘留「${forbidden}」`);
       }
-      if (js.includes('booth_link_click') && js.includes('destination_host') && js.includes('stopPropagation')) {
+      if (boothGaPattern.test(js)) {
         hasBoothGaHandler = true;
       }
     }
   }
   if (!hasBoothGaHandler) {
-    boothProblems.push('bundle 缺少 booth_link_click／destination_host／stopPropagation 處理');
+    boothProblems.push('出攤點擊處理器缺少 booth_link_click／destination_host／stopPropagation');
   }
   report(
     boothProblems.length === 0,
@@ -799,23 +800,35 @@ export function runHomeTests({
     );
   }
 
-  // YAML 單引號字串（對應 output.yaml.quote: single）：日期樣式、純數字、布林與特殊字元皆原樣建置顯示
+  // YAML 單引號字串（對應 output.yaml.quote: single）：日期樣式、純數字、純 true／false 與特殊字元皆原樣建置顯示
   {
     cleanupFixtures();
     writeBooth(
       'yaml-quoted-scalars',
-      "title: 'true: #市集 @高雄'\ndate: '2026-01-10'\ntime: '12:00-18:00'\nlocation: '12345'\norder: 1\n",
+      "title: 'true: #市集 @高雄'\ndate: '2026-01-10'\ntime: 'true'\nlocation: 'false'\norder: 1\n",
+    );
+    writeReview(
+      'yaml-quoted-multiline',
+      "name: '學員甲'\ncomment: |\n  第一行真實心得\n  第二行延續心得\ntag: 'true'\nsource: 'false'\norder: 1\n",
     );
     const { code, out } = build();
-    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const html = code === 0 ? homePage() : '';
+    const boothSection = extractBoothSection(html);
+    const reviewSection = extractTestimonials(html);
     const problems = [];
-    for (const expected of ['true: #市集 @高雄', '2026-01-10', '12:00-18:00', '12345']) {
-      if (!section.includes(expected)) problems.push(`未原樣顯示「${expected}」`);
+    for (const expected of ['true: #市集 @高雄', '2026-01-10', '>true<', '>false<']) {
+      if (!boothSection.includes(expected)) problems.push(`出攤未原樣顯示「${expected}」`);
+    }
+    if (!reviewSection.includes('第一行真實心得\n第二行延續心得')) {
+      problems.push('評價多行評論未原樣保留');
+    }
+    if (!reviewSection.includes('true') || !reviewSection.includes('false')) {
+      problems.push('評價單引號純 true／false 未原樣顯示');
     }
     const ok = code === 0 && problems.length === 0;
     report(
       ok,
-      '應通過：出攤以單引號寫入日期樣式（2026-01-10）、數字、布林與特殊字元皆原樣顯示',
+      '應通過：文字欄位單引號純 true／false、日期樣式與多行評論皆原樣建置顯示',
       ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
     );
   }

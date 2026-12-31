@@ -336,8 +336,7 @@
 
 ## 10. 星靈放映室 (Videos) — 路由 `/videos`（`src/pages/videos.astro`）
 
-> ⚠️ **開發草擬，待業主確認**（2026-12-10；known-issues 第 22 項）：本節頁首簡介與 meta description 為開發者草擬之描述性文字，業主尚未看過。收到業主明確確認或修改前不視為定稿；業主未回覆不等於同意。
-> 影片清單改由 Sveltia CMS 維護（`../starwoven-content/videos/`；規格書 `docs/specs/home-videos-cms-plan.md` 第六節）：原 3 支示範長片已移除，6 支頻道短影音已遷入內容 repo。
+> 影片清單改由 Sveltia CMS 維護（`../starwoven-content/videos/`；規格書 `docs/specs/home-videos-cms-plan.md` 第六節）：原 3 支示範長片已移除，6 支頻道短影音已遷入內容 repo。頁首簡介與 meta description 沿用現有文字定稿（`known-issues/resolved.md` 第 22 項）。
 
 ### 10.1 頁面標題與 SEO
 - **`<title>`**：星靈放映室 — 星靈織語 Starwoven

@@ -3,7 +3,7 @@
 > **文件狀態**：v1.0 初稿（2026-12-31；方向經開發窗口同意，全文待過目）。
 > **定位**：本檔是 CMS「第三輪搬遷」的**專用規格**，涵蓋首頁輪播海報、學員評價、星靈出攤、影片頁四項的範圍、欄位、規則、搬家步驟與驗收標準。後續 implementation plan 以本檔**連同** [`cms-plan.md`](cms-plan.md) 為輸入。
 > **本檔不是 plan**：不寫元件拆分、schema 寫法、檔案配置等實作做法。
-> **優先序**：這四項的欄位與規則以本檔為準。[`booth-plan.md`](booth-plan.md)（試算表版）於本輪上線後退役；[`videos-plan.md`](videos-plan.md) 的版面、分區、封面與播放規則繼續有效，只有本檔明文改變的部分以本檔為準。
+> **優先序**：這四項的欄位與規則以本檔為準。[`booth-plan.md`](../archive/booth-plan.md)（試算表版，已退役歸檔）於本輪切換後退役；[`videos-plan.md`](videos-plan.md) 的版面、分區、封面與播放規則繼續有效，只有本檔明文改變的部分以本檔為準。
 
 ## 一、範圍與順序
 
@@ -70,7 +70,7 @@
 | 連結 | 選填 | 主辦方活動頁或貼文；留空則卡片不可點擊 |
 
 - 後台不限筆數，**首頁只顯示排在最前面的 3 場**；後台須有提示文字說明此規則。
-- 依場數排版（3 場、2 場、1 場寬卡）、選填欄位留空即不顯示該行、「活動詳情 ↗」等規則沿用 `booth-plan.md` 第五節第 2、3 小節。
+- 依場數排版（3 場、2 場、1 場寬卡）、選填欄位留空即不顯示該行、「活動詳情 ↗」等規則沿用 [`booth-plan.md`](../archive/booth-plan.md) 第五節第 2、3 小節。
 - **沒有場次時**：顯示現行提示卡「✦ 最新出攤資訊將於官方 LINE 公告」。
 - 內容改為建置時寫入 HTML：不再有載入中的佔位框，也不再向 Google 發出請求。
 - GA4：保留 `booth_link_click`（只送連結網域）；移除 `booth_load_error`。
@@ -106,7 +106,7 @@
 | `docs/decisions.md` | 改寫 DEC-086（海報由編輯者在 CMS 上傳，連結由編輯者自訂、可留空，不再一律導向官方 LINE；不留保底圖；原檔只留業主的 Canva）；新增 DEC-093 |
 | `docs/content-inventory.md` | 輪播、學員評價、星靈出攤與影片卡片改為「見 CMS」；影片頁的索引與導覽列說明更新 |
 | `AGENTS.md`、`.env.example` | 更新網站 IA、內容來源；移除出攤環境變數 |
-| `docs/specs/booth-plan.md` | 標為退役，依 `docs/README.md` 歸檔規則處理 |
+| 原 `docs/specs/booth-plan.md` | 已退役並歸檔至 [`docs/archive/booth-plan.md`](../archive/booth-plan.md) |
 | `docs/known-issues/README.md`、`resolved.md` | 第 22 項結案，依現行做法移至 `resolved.md`；該檔已有另一個第 22 項，依「永不重編」規則保留原號，以標題區分並於檔首註明；同時移除 `content-inventory.md` 第 10 節的「待業主確認」標記 |
 | `docs/ops/editor-guide-home-videos.md` | 新增編輯者教學，涵蓋四項的新增、修改、刪除、排序、空白時的顯示，並說明網站不會自動下架，過期的出攤與海報要刪除或保留由編輯者決定 |
 | 網站 repo 舊圖 | 已搬入的 4 張海報，以及 `courses-cms-plan.md` 註明待輪播遷移後處理的 `home-announcement-202611-orgonite-v1.webp`，確認沒有任何程式引用後自 `public/assets/` 刪除；其他已下架舊圖不動 |

@@ -88,7 +88,7 @@
 
 ### 第五階段：星靈出攤（第三輪；業主已接受時效改變，2026-12-31 開發窗口轉達）
 - 現行試算表使用頻率高、業主已用熟；編輯者熟悉 CMS 後再遷移，以免反彈、因小失大。
-- 遷移後退役 `PUBLIC_BOOTH_API_URL` 與出攤用 Apps Script，改寫 `booth-plan.md`。
+- 第三輪遷移已將出攤改由 CMS 建置時輸出、移除原出攤試算表環境變數與前端 JSONP 傳輸，並將試算表版舊規格歸檔至 [`../archive/booth-plan.md`](../archive/booth-plan.md)（原 Apps Script 留待人類於新版確認後停用）。
 - 時效從「改完重新整理即生效」變為「發布後數分鐘」，遷移前須確認業主接受。
 
 ### 第六階段：課程許願池（視使用情況）
@@ -386,7 +386,7 @@ VPS 工作區已於 2026-12-02 搬移並啟用於 `/srv/starwoven-workspace/`（
 | 對象 | 狀態 |
 | :--- | :--- |
 | `decisions.md` DEC-086（首頁輪播） | 輪播遷移後改寫：海報由業主在 CMS 直接上傳（WebP 存於內容 repo），不再存放 `public/assets/` 與 `design-assets/sd-assets/`；**海報原檔只留在業主的 Canva**（2026-11-24 定案），不再歸檔於 `design-assets/announcements/`。保底圖規則改為「不留保底圖、無海報時顯示提示框」（第五節第 4 小節） |
-| `decisions.md` DEC-038；`docs/specs/booth-plan.md`（星靈出攤） | 於對應階段遷移時改寫 |
+| `decisions.md` DEC-067；[`docs/archive/booth-plan.md`](../archive/booth-plan.md)（星靈出攤） | 第三輪已完成遷移：DEC-067 末句已同步（不再以出攤為現行 Apps Script 範例；DEC-038 為課程許願池，維持不變），試算表版舊規格已歸檔至 `docs/archive/booth-plan.md` |
 | `content-inventory.md` | 第 1.1 節（輪播）、第 3.3 節（交流會）、第 3.4 節（工作坊）及部落格相關記載，遷移後改為「見 CMS」 |
 | `known-issues/README.md` 第 22 項 | 工作坊（第 2 階段）遷移後改由編輯者在 CMS 處理 |
 | `design-assets/announcements/` | 輪播遷移後封存退役（不刪除既有原檔、不再放新檔）；網站用的 WebP 仍保存在內容 repo |
@@ -432,6 +432,7 @@ VPS 工作區已於 2026-12-02 搬移並啟用於 `/srv/starwoven-workspace/`（
 技術驗證（2026-11-24）發現的問題；實測經過與數據見驗證紀錄。**狀態依 2026-12-06 之 repo 端證據逐項標示**；編輯者教學文件另案，尚未撰寫。
 
 1. **選填欄位留空會讓建置失敗**（狀態：**技術端已處理**）：Sveltia 對空白欄位寫入 `''`。schema 須把 `''` 視同未填（spike 已示範），所有選填日期／數字欄位比照；`public/admin/config.yml` 已設 `output.omit_empty_optional_fields: true`（空值不寫出），無須再查。
+   - **YAML 字串單引號防呆（`output.yaml.quote: single`，2026-12-31 補記）**：Sveltia 預設存檔不會替 `2026-01-10`、`true`、`12345` 等自由文字加引號，Astro YAML 會把未加引號的日期樣式解析成 `Date` 物件（或布林／數字），導致字串欄位驗證失敗、全站內容自動更新停住。`public/admin/config.yml` 已開啟 `output.yaml.quote: single`，**後續新增 collection 或欄位時不得移除此設定**；若新增日期型欄位（如 `pubDate`、`publishedAt`），build schema 須同時接受單引號字串與無引號 `Date`。
 2. **內文插圖會破圖，且建置抓不到**（**最優先**；狀態：**技術端已處理；教學另案**）：插圖存到全站 `/media/` 而非文章的 `images/`，且編輯器輸出 HTML（`<figure><a><img>`），Astro 不處理 → 線上 404。
    須指定內文欄位的圖片資料夾、限制編輯器只產生 Markdown 圖片（不含連結／圖說）；並在建置時檢查「內文引用的圖片是否存在」，不存在即建置失敗（2026-11-24 定案）。與第六節「內文不得含原始 HTML」一起處理。
 3. **動畫 GIF 不轉檔**（狀態：**技術端已處理；教學另案**）：不允許 GIF，以 `accept` 在後台擋，並設單檔大小上限（第八節）；寫進教學。

@@ -10,7 +10,7 @@ pre-build planning repo and is obsolete.
 
 - Stack: **Astro ^7.4.5**（Node ≥ 22.23.4；DEC-081） (`output: 'static'`) + **Tailwind CSS v4** via
   `@tailwindcss/vite` (CSS-first config in `src/styles/global.css`; no
-  `tailwind.config.*`). No JS framework；部落格、主題工作坊與實體交流會內容由 Sveltia CMS（`public/admin/`，鎖定 5.6.7）維護於並排內容 repo `../starwoven-content`。
+  `tailwind.config.*`). No JS framework；部落格、主題工作坊、實體交流會、首頁輪播海報、學員評價、星靈出攤與影片頁內容由 Sveltia CMS（`public/admin/`，鎖定 5.6.7）維護於並排內容 repo `../starwoven-content`。
 - **`@astrojs/node` (standalone) adapter** since DEC-073: every page is still
   prerendered; the only on-demand routes are `POST /api/tarot/reading` and
   `POST /api/astro-cards/reading` (`prerender = false`). Build output is `dist/client/`（static）＋`dist/server/`（Node）.
@@ -25,7 +25,7 @@ pre-build planning repo and is obsolete.
 ## Canonical sources of truth (read these first, in order)
 
 文件一律在 `docs/`（導覽與歸檔規則見 `docs/README.md`）；網站程式 repo 自管素材原檔（AI 生成圖、實拍照、海報原檔）在 `design-assets/`，不會上線。
-**CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 部落格文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會）正本在內容 repo，由編輯者負責，不適用以下文案 SSOT 清單。
+**CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 部落格文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會、`../starwoven-content/home-slides` 首頁輪播海報、`../starwoven-content/reviews` 學員評價、`../starwoven-content/booths` 星靈出攤、`../starwoven-content/videos` 星靈放映室影片）正本在內容 repo，由編輯者負責，不適用以下文案 SSOT 清單。
 
 1. `docs/README.md` — 文件總入口：各文件一句定位之導覽，與新增／搬移／歸檔文件時須遵守的歸檔規則。
 2. `docs/decisions.md` — 決策紀錄（只記「為什麼」：架構選型、範疇／IA 變更、商業規則、
@@ -46,13 +46,14 @@ CMS 技術驗證 `docs/archive/cms-validation-2026-11.md`）已於 2026-12-06 �
 ## Current site IA (actual routes)
 
 ```
-/             index.astro            Hero（含星靈出攤，試算表驅動）/ 四大核心服務×4（卡片底部按鈕、部落格卡列最新文章；DEC-089）/ 許願池入口連結 / 學員評價輪播
+/             index.astro            Hero（星靈出攤與輪播海報皆由 CMS 建置時輸出）/ 四大核心服務×4（卡片底部按鈕、部落格卡列最新文章；DEC-089）/ 許願池入口連結 / 學員評價輪播（CMS）
 /wishlist     wishlist.astro         課程許願池（敲碗開課投票，試算表 SSOT）
 /about        about.astro            品牌故事 + 創辦人×2 + 星靈夥伴×9（真人頭像已上架）
 /services     services.astro         11 項服務雙欄大卡片，依 4 分類分區（塔羅/星盤/靈數/八字/臼井靈氣/阿卡西/毛孩溝通／天使靈氣／亢達里尼靈氣／靈擺調頻／脈輪檢測；DEC-087／DEC-089）
 /courses      courses.astro          循環課程（圖片常態外顯+手風琴詳情）/ 實體交流會 / 主題工作坊（分類快捷鍵；DEC-088）
 /blog         blog/index.astro       星靈專欄列表（分類過濾 + 精選置頂）
 /blog/[slug]  blog/[...slug].astro   文章內頁（Content Collections，../starwoven-content/blog/ 共 5 篇；coverImage 經 <Image> 產生響應式尺寸）
+/videos       videos.astro           星靈放映室（CMS 維護，依網址自動分入完整影片／短影音）——導覽列「星靈放映室」、開放索引（DEC-093）
 /tarot        tarot.astro            線上塔羅抽卡（AI 解讀）MVP Demo——noindex、不在導覽列（DEC-073）
 /astro-cards  astro-cards.astro      線上占星抽卡（AI 解讀）——導覽列「線上占星」、開放索引（DEC-080／DEC-082）
 /gacha       gacha.astro            星靈扭蛋（抽獎碼兌換服務體驗）MVP Demo——noindex、不在導覽列（DEC-083）
@@ -78,7 +79,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
   `scripts/gacha-apps-script.gs`，Google 後台設置與 API 合約見 `docs/specs/gacha-plan.md`；
   `PUBLIC_GACHA_API_URL` 未設定時為明確標示、無兌換效力的本機 Demo。
 
-- Nav (Navbar.astro): 關於我們 / 命理服務 / 活動與課程 / 課程許願池 / 星靈專欄 / 線上占星 + 「預約諮詢」CTA
+- Nav (Navbar.astro): 關於我們 / 命理服務 / 活動與課程 / 課程許願池 / 星靈專欄 / 星靈放映室 / 線上占星 + 「預約諮詢」CTA
 - **Removed routes — do not recreate without a DEC entry**:
   - `/reiki`, `/akashic` — pages deleted; content lives on as blog
     long-form posts; server-level 301s live in `nginx/starwoven.conf`.
@@ -129,10 +130,11 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
     粉彩漸層、星期標籤等）與 `rgba()` 陰影仍為寫死值。
 - `font-huninn`（粉圓體）for headings/brand; Latin: Quicksand/Nunito;
   `<html lang="zh-Hant">`; full-width punctuation in copy.
-- Page content lives in **frontmatter data arrays** (recurring courses, reviews, wishlist,
-  team) — edit data, not markup. 主題工作坊（workshops）與實體交流會（meetups）已改由 CMS
-  維護（正本分別在內容 repo `workshops/` 與 `meetups/`，見 `docs/ops/editor-guide-courses.md`），
-  不要再改回頁面資料。
+- Page content lives in **frontmatter data arrays** (recurring courses, wishlist demo,
+  team, services) — edit data, not markup. 主題工作坊（`workshops/`）、實體交流會（`meetups/`）、
+  首頁輪播海報（`home-slides/`）、學員評價（`reviews/`）、星靈出攤（`booths/`）與影片頁（`videos/`）
+  均改由 CMS 維護（正本在內容 repo 對應目錄，操作見 `docs/ops/editor-guide-courses.md` 與
+  `docs/ops/editor-guide-home-videos.md`），不要再改回頁面資料。
 - 部落格文章**不寫死課程的星期、時段、講師、價格**，一律連至
   `/courses#recurring`。
 - **Markdown 內文不得含原始 HTML**（`<strong>` 也不行；粗體用 `**`，緊鄰「」亦可）、連結只允許
@@ -144,7 +146,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 
 ## Asset management (human-led, WebP mandatory)
 
-- **適用範圍**：以下 `design-assets/` 與 `public/assets/` 規則僅限**網站程式 repo 自管素材**；CMS 上傳圖片（存於 `../starwoven-content/blog/images/`）依下方 CMS 圖片規則管理，不登錄於 `docs/image-prompts.md`。
+- **適用範圍**：以下 `design-assets/` 與 `public/assets/` 規則僅限**網站程式 repo 自管素材**；CMS 上傳圖片（存於 `../starwoven-content/{blog,workshops,meetups,home-slides}/images/`）依下方 CMS 圖片規則管理，不登錄於 `docs/image-prompts.md`。
 - Naming: `[分頁代碼]-[圖片代碼]-[素材名稱]-v[版本號].webp`
   (e.g. `home-a-tarot-world-v3.webp`)；代號登錄於 `docs/image-prompts.md`。
   唯一例外：社群分享圖（OG）用 JPG（DEC-091）。
@@ -174,7 +176,7 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
   的內容即屬課綱承諾，須有海報或業主訊息佐證，否則改寫成不承諾課綱的描述；草擬內容須在
   `docs/content-inventory.md` 標明「開發者草擬，待業主確認」，並登記於
   `docs/known-issues/README.md`。審查時，符合此流程的草擬文案不視為違規。
-- **`docs/decisions.md` 不是變更日誌，預設不立 DEC**（next number: DEC-093）。
+- **`docs/decisions.md` 不是變更日誌，預設不立 DEC**（next number: DEC-094）。
   - 立 DEC 的判準：**半年後的人只看程式碼與規格書，會不會想不通「為什麼這樣做」
     或把它改回去？** 會，才立。只收四類：架構選型、範疇／IA 變更、業主確認的
     商業**規則**、明確決定不做的事。
@@ -231,8 +233,6 @@ POST /api/astro-cards/reading  api/astro-cards/reading.ts  on-demand 路由（No
 - `PUBLIC_GA_ID` — GA4 measurement id（未設定時 fallback 為 `G-27D79HXXF5`）。
 - `PUBLIC_WISHLIST_API_URL` — Apps Script web app URL；unset → 許願池以本機
   demo 模式運行（不發網路請求，票數存 localStorage）。
-- `PUBLIC_BOOTH_API_URL` — 星靈出攤 Apps Script web app URL（`docs/specs/booth-plan.md`）；
-  unset → 首頁出攤區直接顯示提示卡（不發網路請求）。build 時編譯進前端，修改後須重新 build＋部署。
 - `PUBLIC_GACHA_API_URL` — 星靈扭蛋 Apps Script web app URL（`docs/specs/gacha-plan.md`）；
   unset → 明確標示之本機 Demo（結果不具兌換效力、不發網路請求）。build 時編譯進前端，
   修改後須重新 build＋部署。

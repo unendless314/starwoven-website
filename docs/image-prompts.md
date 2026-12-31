@@ -494,7 +494,7 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 | `首頁-A` | 塔羅牌・世界牌 (v2) | 2026-09-30 | ComfyUI (Z-Image-Turbo) | 彩虹漸層舞者花環四大神獸 | 115754867374705 | 淘汰 (備查) | 移至 rejected | `home-a-tarot-world-v2.webp` |
 | `首頁-A` | 塔羅牌・世界牌 (v3) | 2026-09-30 | ComfyUI (Z-Image-Turbo) | 飽和彩虹光暈舞者花環神獸 | 1055348331508342 | 採用上架 | 轉 WebP Q85 | `home-a-tarot-world-v3.webp` |
 | `首頁-A` | 命運之輪 (v1) | 2026-10-08 | ComfyUI | 圓形天體命運之輪星盤白線 | 464187154494867 | 採用上架 | 轉 WebP Q85 (保留背景) | `home-a-wheel-of-fortune-v1.webp` |
-| `首頁-A` | 光之編織・星靈織語 (v1) | 2026-10-08 | ComfyUI | 玫瑰粉晶雙手編織心形星團絲線 | 475590790854527 | 採用上架 | 轉 WebP Q85 (保留背景) | `home-a-star-weaver-v1.webp` |
+| `首頁-A` | 光之編織・星靈織語 (v1) | 2026-10-08 | ComfyUI | 玫瑰粉晶雙手編織心形星團絲線 | 475590790854527 | 已遷入 CMS（2026-12-31，`public/assets/` 舊檔已刪除；正本在 `starwoven-content/home-slides/images/`） | 轉 WebP Q85 (保留背景) | `home-a-star-weaver-v1.webp` |
 | `首頁-B` | 十二星座星盤輪盤 | 2026-09-30 | ComfyUI (Z-Image-Turbo) | 3D透視十二星座星盤彩虹光 | 885617653962545 | 採用上架 | 轉 WebP Q85 (1:1) | `home-b-zodiac-wheel-v1.webp` |
 | `首頁-B` | 天體星盤儀與黃金星輪 (v1) | 2026-10-08 | ComfyUI | 天體星盤儀渾天儀日月同心星環金框 | 265829913854434 | 採用上架 | 轉 WebP Q85 (保留背景) | `home-b-celestial-astrolabe-v1.webp` |
 | `首頁-C` | 命理諮詢・行星星環 | 2026-09-30 | ComfyUI (Z-Image-Turbo) | 土星造型手繪細線條星芒 | 992106538623070 | 採用上架 | 去背 + 轉 WebP | `home-c-planet-stars-v1.webp` |
@@ -555,10 +555,10 @@ low quality, blurry, deformed, extra limbs, messy lines, text, watermark, noise,
 | `公告-202610-A` | 聖誕節交換禮物週年慶 (v1) | 2026-10-09 | Canva | 聖誕樹禮物塔羅牌週年慶活動海報 | - | 已下架（2026-12-08，實體檔保留） | 轉 WebP Q85 (896×1152) | `home-announcement-202610-christmas-v1.webp` |
 | `公告-202610-B` | 星靈實習生招募 (v1) | 2026-10-09 | Canva | 星空月亮以技能換技能培訓招募海報 | - | 已下架（2026-12-08，實體檔保留） | 轉 WebP Q85 (896×1152) | `home-announcement-202610-intern-v1.webp` |
 | `公告-202611-A` | 2026 年底市集預告 (v1) | 2026-11-08 | 業主提供 | 夜空水晶塔羅四市集場次與服務項目海報 | - | 已下架（2026-12-08，實體檔保留） | 轉 WebP Q85 (825×1024，原尺寸) | `home-announcement-202611-market-v1.webp` |
-| `公告-202611-B` | 年度流年塔羅 (v1) | 2026-11-08 | 業主提供 | 太陽牌粉紫星空年度報告內容與費用海報 | - | 採用上架 | 轉 WebP Q85 (1024×1536，原尺寸) | `home-announcement-202611-annual-tarot-v1.webp` |
-| `公告-202611-C` | 奧剛塔手作課 (v1) | 2026-11-17 | 業主提供 | 星空紫水晶金字塔奧剛塔手作課日期費用名額海報 | - | 已下架（2026-12-29，實體檔保留） | 轉 WebP Q85 (1122×1402，原尺寸，4:5) | `home-announcement-202611-orgonite-v1.webp` |
-| `公告-202612-A` | 招募星靈夥伴 (v1) | 2026-12-08 | 業主提供 | 星空黑貓九大主題課程招募星靈夥伴海報 | - | 採用上架 | 轉 WebP Q85 (896×1152，原尺寸，286.6 KB) | `home-announcement-202612-recruit-v1.webp` |
-| `公告-202612-B` | 偉特塔羅 78 張完整系統課 (v1) | 2026-12-29 | 業主提供 | 木桌塔羅牌筆記本與黃金獵犬偉特塔羅 78 張完整系統課海報 | - | 採用上架 | WebP 原檔 (895×1120，原尺寸，228.0 KB) | `home-announcement-202612-waite-tarot-v1.webp` |
+| `公告-202611-B` | 年度流年塔羅 (v1) | 2026-11-08 | 業主提供 | 太陽牌粉紫星空年度報告內容與費用海報 | - | 已遷入 CMS（2026-12-31，`public/assets/` 舊檔已刪除；正本在 `starwoven-content/home-slides/images/`） | 轉 WebP Q85 (1024×1536，原尺寸) | `home-announcement-202611-annual-tarot-v1.webp` |
+| `公告-202611-C` | 奧剛塔手作課 (v1) | 2026-11-17 | 業主提供 | 星空紫水晶金字塔奧剛塔手作課日期費用名額海報 | - | 已遷入 CMS 並自 `public/assets/` 刪除（2026-12-31；正本在 `starwoven-content/workshops/images/`） | 轉 WebP Q85 (1122×1402，原尺寸，4:5) | `home-announcement-202611-orgonite-v1.webp` |
+| `公告-202612-A` | 招募星靈夥伴 (v1) | 2026-12-08 | 業主提供 | 星空黑貓九大主題課程招募星靈夥伴海報 | - | 已遷入 CMS（2026-12-31，`public/assets/` 舊檔已刪除；正本在 `starwoven-content/home-slides/images/`） | 轉 WebP Q85 (896×1152，原尺寸，286.6 KB) | `home-announcement-202612-recruit-v1.webp` |
+| `公告-202612-B` | 偉特塔羅 78 張完整系統課 (v1) | 2026-12-29 | 業主提供 | 木桌塔羅牌筆記本與黃金獵犬偉特塔羅 78 張完整系統課海報 | - | 已遷入 CMS（2026-12-31，`public/assets/` 舊檔已刪除；正本在 `starwoven-content/home-slides/images/`） | WebP 原檔 (895×1120，原尺寸，228.0 KB) | `home-announcement-202612-waite-tarot-v1.webp` |
 | `共用-B` | 社群分享圖候選 00039 | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 漩渦星系與金色星座連線（初版提示詞） | 974073409220626 | 淘汰：中央漩渦過亮，不利疊字 | 原圖已刪除（使用者指示，未移至 rejected） | `z-image-turbo_00039_.png` |
 | `共用-B` | 社群分享圖候選 00040 | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 兩側雲與燙金線、中央留空 | 958450086481488 | 淘汰：左右鏡像、偏套版 | 原圖已刪除（使用者指示，未移至 rejected） | `z-image-turbo_00040_.png` |
 | `共用-B` | 社群分享圖候選 00041 | 2026-11-13 | ComfyUI (Z-Image-Turbo) | 同上 | 85263663017668 | 淘汰：上下白邊（提示詞 banner 所致） | 原圖已刪除（使用者指示，未移至 rejected） | `z-image-turbo_00041_.png` |
