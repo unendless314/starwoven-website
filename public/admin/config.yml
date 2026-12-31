@@ -245,3 +245,29 @@ collections:
           - '/^https?://[^\s/?#]+(?:[/?#][^\s]*)?$/i'
           - '只接受以 https:// 或 http:// 開頭的完整網址'
       # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填
+  - name: videos
+    label: 星靈放映室
+    label_singular: 影片
+    folder: /videos
+    create: true
+    extension: md
+    format: frontmatter
+    description: 依發布日期由新到舊自動排序（不需手動排序）；系統依 YouTube 網址自動歸入「完整影片」或「短影音」區。
+    # 檔名由系統產生（12 碼十六進位），編輯者不能改（撞名時後端自動加 -數字）
+    slug:
+      template: '{{uuid_short}}'
+      editable: false
+    summary: '{{title}}（{{publishedAt}}）'
+    sortable_fields: [publishedAt, title]
+    fields:
+      - { name: title, label: 標題, widget: string }
+      - name: url
+        label: YouTube 網址
+        widget: string
+        hint: 接受 /shorts/（自動歸入短影音）、watch?v= 或 youtu.be/（自動歸入完整影片）
+        pattern:
+          - '/^https://(?:(?:www\.|m\.)?youtube\.com/(?:shorts/[A-Za-z0-9_-]{11}/?(?:[?#][^\s]*)?|watch\?(?:(?!v=)[^#&=%]*=[^#&]*&)*v=[A-Za-z0-9_-]{11}(?:&[^#]*)?(?:#[^\s]*)?)|(?:www\.)?youtu\.be/[A-Za-z0-9_-]{11}/?(?:[?#][^\s]*)?)$/'
+          - '只接受 YouTube 完整影片網址（https://www.youtube.com/watch?v=… 或 https://youtu.be/…）與 Shorts 網址（https://www.youtube.com/shorts/…）'
+      - { name: publishedAt, label: 發布日期, widget: datetime, type: date, picker_utc: true }
+      - { name: description, label: 簡介, widget: text, required: false, hint: 選填，只在「完整影片」區顯示 }
+      - { name: tags, label: 標籤, widget: list, required: false, hint: 選填，可自由輸入多個標籤 }

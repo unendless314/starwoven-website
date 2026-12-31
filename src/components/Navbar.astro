@@ -21,6 +21,7 @@ const navLinks = [
   { name: '活動與課程', href: '/courses' },
   { name: '課程許願池', href: '/wishlist' },
   { name: '星靈專欄', href: '/blog' },
+  { name: '星靈放映室', href: '/videos' },
   { name: '線上占星', href: '/astro-cards' },
 ];
 ---
@@ -49,7 +50,7 @@ const navLinks = [
       </a>
 
       <!-- Desktop Navigation Links -->
-      <nav class="hidden lg:flex items-center gap-6 xl:gap-8">
+      <nav class="hidden lg:flex items-center gap-3 xl:gap-8">
         {navLinks.map((item) => {
           const normHref = normalizePath(item.href);
           const isActive = normCurrent === normHref || (normHref !== '/' && normCurrent.startsWith(normHref));

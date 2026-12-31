@@ -1,17 +1,18 @@
 ---
 /**
- * /videos 影片頁「星靈放映室」（第一步版型；規格書 docs/specs/videos-plan.md）
+ * /videos 影片頁「星靈放映室」（規格書 docs/specs/videos-plan.md、home-videos-cms-plan.md 第六節）
  *
- * - 資料寫在頁面開頭的資料陣列（欄位對齊日後 CMS：title／url／publishedAt／description?／tags?），
- *   不設直式／橫式、排序與固定分類欄位：分區由網址自動判斷、排序固定依發布日期、標籤為自由標籤。
- * - 本頁設 noindex 且不加入導覽列（第一步版型確認用；DEC 待業主確認版型時才立）。
+ * - 資料來自 Sveltia CMS collection `videos`（../starwoven-content/videos/）：
+ *   不設直式／橫式、排序與固定分類欄位；分區由網址自動判斷、排序固定依發布日期由新到舊、標籤為自由標籤。
+ * - 任一區零筆時整區不輸出；兩區皆空時保留頁首並顯示籌備提示。
  * - 互動（點擊載入播放器、封面降級）在 src/scripts/videos.ts。
  */
+import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import { prepareVideoSections } from '../lib/videos/helpers';
 import type { VideoItem } from '../lib/videos/helpers';
 
-/** 頁面文案（頁首簡介與 meta description 為開發者草擬，待業主確認） */
+/** 頁面文案（頁首簡介與 meta description 一字不改） */
 const PAGE_TITLE = '星靈放映室 — 星靈織語 Starwoven';
 const PAGE_DESCRIPTION = '星靈放映室：完整影片與短影音，依發布時間由新到舊排列，點下封面即可直接播放。';
 const PAGE_INTRO = '這裡可看完整影片與短影音，依發布時間由新到舊排列；點下封面就能直接播放。';
@@ -19,80 +20,29 @@ const PAGE_INTRO = '這裡可看完整影片與短影音，依發布時間由新
 /** YouTube 頻道網址（沿用頁尾既有的頻道連結） */
 const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/channel/UCw30YbjMjchOx-lAYGfQUoQ';
 
-/**
- * 版型用影片資料（第一步版型確認用）：
- * - 3 支完整影片：版型示範片（外部頻道影片，標題帶「（示範用）」），第二步搬進 CMS 時移除。
- * - 6 支短影音：頻道真實影片，標題、網址與發布日期於第二步保留並遷入內容 repo；其上標籤僅供本次版型檢視。
- */
-const videos: VideoItem[] = [
-  {
-    title:
-      '【作業用BGM無廣告】2022宮崎駿動畫小提琴音樂四十分鐘精選輯 - 天空之城、神隱少女、龍貓、霍爾的移動城堡、魔法公主、魔女宅急便（示範用）',
-    url: 'https://www.youtube.com/watch?v=rWZ130lKQdM',
-    publishedAt: '2022-02-04',
-    description: '示範用簡介：測試有簡介文字時的完整影片卡片高度與排版，搬進 CMS 時移除。',
-    tags: ['療癒音樂', '放鬆', '靜心'],
-  },
-  {
-    title: 'Relaxing Hang Drum  Music | Positive energy | 432 Hz | ♬163（示範用）',
-    url: 'https://www.youtube.com/watch?v=HDKd5tWw3TI',
-    publishedAt: '2021-11-29',
-  },
-  {
-    title: '「Secret of my heart / Mai Kuraki」Detective Conan ED9 Piano Cover - Ru\'s Piano -（示範用）',
-    url: 'https://www.youtube.com/watch?v=yx3C1myVqKQ',
-    publishedAt: '2020-01-22',
-    description: '示範用簡介：測試第二排僅有一支影片時的雙欄排版效果，搬進 CMS 時移除。',
-    tags: ['鋼琴', '放鬆'],
-  },
-  {
-    title: '不同流派的占星，會有差別嗎👀',
-    url: 'https://www.youtube.com/shorts/ebSagculC14',
-    publishedAt: '2026-12-06',
-    tags: ['占星', '占星流派'],
-  },
-  {
-    title: '當命理師看到你的盤說是小三⋯',
-    url: 'https://www.youtube.com/shorts/oNwTSOM2HIU',
-    publishedAt: '2026-12-05',
-    tags: ['占星', '星盤', '感情'],
-  },
-  {
-    title: '阿卡西日常練習~跟可愛的毛毛助教一起用阿卡西讀已知問題~',
-    url: 'https://www.youtube.com/shorts/vSXSJDs4l8I',
-    publishedAt: '2026-12-04',
-    tags: ['阿卡西', '毛孩', '日常練習'],
-  },
-  {
-    title: '占星預測回顧-蔣萬安🆚沈伯洋',
-    url: 'https://www.youtube.com/shorts/BBqdXe440wY',
-    publishedAt: '2026-12-03',
-    tags: ['占星', '時事回顧'],
-  },
-  {
-    title: '占星解惑：上升星座🆚太陽星座',
-    url: 'https://www.youtube.com/shorts/OJCN9YghyXQ',
-    publishedAt: '2026-12-02',
-    tags: ['占星', '上升星座', '太陽星座'],
-  },
-  {
-    title: '你的長相星盤都決定好了！？',
-    url: 'https://www.youtube.com/shorts/Ct0UGFrbAfk',
-    publishedAt: '2026-12-01',
-    tags: ['占星', '星盤'],
-  },
-];
+/** UTC Date 轉為 YYYY-MM-DD（避免受建置機時區影響） */
+const toUtcDateString = (date: Date): string => date.toISOString().slice(0, 10);
+
+const videoEntries = await getCollection('videos');
+const videos: VideoItem[] = videoEntries.map((entry) => ({
+  title: entry.data.title,
+  url: entry.data.url,
+  publishedAt: toUtcDateString(entry.data.publishedAt),
+  description: entry.data.description,
+  tags: entry.data.tags,
+}));
 
 // 依網址自動分區（/shorts/ → 短影音；watch?v=、youtu.be/ → 完整影片）並依發布日期由新到舊排序；
 // 網址不支援者於建置期直接拋錯（錯誤訊息含標題與網址），不會靜默消失。
 const { longVideos, shortVideos } = prepareVideoSections(videos);
+const isEmpty = longVideos.length === 0 && shortVideos.length === 0;
 
 /** 顯示日期：2022-02-04 → 2022/02/04（比照部落格列表的 YYYY/MM/DD） */
 const formatDate = (publishedAt: string): string =>
   /^\d{4}-\d{2}-\d{2}$/.test(publishedAt) ? publishedAt.replace(/-/g, '/') : publishedAt;
 ---
 
-<Layout title={PAGE_TITLE} description={PAGE_DESCRIPTION} theme="auto" noindex>
+<Layout title={PAGE_TITLE} description={PAGE_DESCRIPTION} theme="auto">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
     <!-- 頁首：頁名、簡介與前往 YouTube 頻道按鈕 -->
     <header class="text-center max-w-2xl mx-auto mb-14 sm:mb-16 space-y-4">
@@ -122,6 +72,15 @@ const formatDate = (publishedAt: string): string =>
       </div>
       <div class="w-16 h-1 bg-accent-blue mx-auto rounded-full"></div>
     </header>
+
+    <!-- 兩區皆空時的籌備提示 -->
+    {isEmpty && (
+      <div class="max-w-xl mx-auto rounded-2xl sm:rounded-3xl bg-card border border-line px-6 py-12 sm:py-16 text-center shadow-xs">
+        <p class="text-base sm:text-lg font-medium font-huninn text-heading tracking-wider">
+          精彩影片籌備中，敬請期待
+        </p>
+      </div>
+    )}
 
     <!-- 完整影片區（16:9 橫式；手機 1 欄、電腦 2 欄）：整區零筆時不輸出 -->
     {longVideos.length > 0 && (

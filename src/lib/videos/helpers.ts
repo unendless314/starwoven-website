@@ -1,10 +1,11 @@
 /**
  * 影片頁「星靈放映室」（`/videos`）的純函式模組
- * （規格書 `docs/specs/videos-plan.md` 第二節第 3、6 小節與第三節）。
+ * （規格書 `docs/specs/videos-plan.md`、`docs/specs/home-videos-cms-plan.md` 第六節）。
  *
- * 職責：解析 YouTube 網址並自動分區（`/shorts/` → 短影音；`watch?v=`、`youtu.be/` → 完整影片）、
+ * 職責：提供後台與建置共用的三格式 YouTube 網址 pattern、解析網址並自動分區
+ * （`/shorts/` → 短影音；`watch?v=`、`youtu.be/` → 完整影片）、
  * 依發布日期由新到舊排序、正規化自由標籤、組裝封面與播放器網址。
- * 本模組不碰頁面與樣式；資料欄位刻意對齊日後 CMS（不設直式／橫式、排序、固定分類欄位）。
+ * 本模組不碰頁面與樣式；不設直式／橫式、排序、固定分類欄位。
  *
  * Shorts 辨識直接重用 `src/lib/courses/youtube-id.ts` 的 `parseYoutubeId`
  * （該檔不修改，維持與後台 pattern 同一條規則）；長片網址解析在此另寫。
@@ -64,6 +65,20 @@ export interface VideoSections {
 
 /** 影片編號規則：與 `src/lib/courses/youtube-id.ts` 同（11 碼英數、底線、連字號） */
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * 後台與建置共用的 YouTube 三格式網址正規式本體（不含斜線與旗標）：
+ * 接受 `/shorts/`、`watch?v=`、`youtu.be/`；不加 `i` 旗標（與 `parseVideoUrl` 對 `/watch` 與參數 `v` 區分大小寫一致）。
+ * `scripts/test-videos.mjs` 與 `scripts/test-content-videos.mjs` 會與 `public/admin/config.yml` 逐字比對。
+ */
+export const VIDEO_URL_SOURCE = String.raw`^https://(?:(?:www\.|m\.)?youtube\.com/(?:shorts/[A-Za-z0-9_-]{11}/?(?:[?#][^\s]*)?|watch\?(?:(?!v=)[^#&=%]*=[^#&]*&)*v=[A-Za-z0-9_-]{11}(?:&[^#]*)?(?:#[^\s]*)?)|(?:www\.)?youtu\.be/[A-Za-z0-9_-]{11}/?(?:[?#][^\s]*)?)$`;
+
+/** 與後台 pattern 同一條正規式（無旗標，flags 為空字串） */
+export const VIDEO_URL_PATTERN = new RegExp(VIDEO_URL_SOURCE);
+
+/** 後台與建置共用同一句錯誤訊息 */
+export const VIDEO_URL_HINT =
+  '只接受 YouTube 完整影片網址（https://www.youtube.com/watch?v=… 或 https://youtu.be/…）與 Shorts 網址（https://www.youtube.com/shorts/…）';
 
 /** 接受完整影片網址的 YouTube 主機 */
 const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com']);
@@ -126,7 +141,9 @@ export function parseVideoUrl(url: string): ParsedVideoUrl | null {
   }
 
   if (YOUTU_BE_HOSTS.has(host)) {
-    const id = path.split('/').filter(Boolean)[0] ?? '';
+    const segments = path.split('/').filter(Boolean);
+    if (segments.length !== 1) return null;
+    const id = segments[0];
     return VIDEO_ID_PATTERN.test(id) ? { id, kind: 'long' } : null;
   }
 

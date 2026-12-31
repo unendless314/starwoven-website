@@ -4,7 +4,7 @@
 > 來源依據：原站 Canva 網站原始資料與發布快取完全解析  
 > 規範遵循：依照 `AGENTS.md`，此文件為全站各頁面文案的唯一真實來源（Single Source of Truth），所有頁面切版時嚴格依此為準，不得憑空編造。
 >
-> **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 星靈專欄文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會、`../starwoven-content/home-slides` 首頁輪播海報、`../starwoven-content/reviews` 學員評價、`../starwoven-content/booths` 星靈出攤）正本在內容 repo，由編輯者維護，不列入本文件之文案 SSOT 範圍。
+> **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 星靈專欄文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會、`../starwoven-content/home-slides` 首頁輪播海報、`../starwoven-content/reviews` 學員評價、`../starwoven-content/booths` 星靈出攤、`../starwoven-content/videos` 星靈放映室影片）正本在內容 repo，由編輯者維護，不列入本文件之文案 SSOT 範圍。
 
 ---
 
@@ -337,12 +337,12 @@
 ## 10. 星靈放映室 (Videos) — 路由 `/videos`（`src/pages/videos.astro`）
 
 > ⚠️ **開發草擬，待業主確認**（2026-12-10；known-issues 第 22 項）：本節頁首簡介與 meta description 為開發者草擬之描述性文字，業主尚未看過。收到業主明確確認或修改前不視為定稿；業主未回覆不等於同意。
-> 本頁為第一步「版型」確認用（規格書 `docs/specs/videos-plan.md`）：頁內 3 支完整影片為版型示範片（第二步搬進 CMS 時移除）；6 支短影音為頻道真實影片，標題、網址與發布日期於第二步保留並遷入內容 repo，其上標籤僅供本次版型檢視。
+> 影片清單改由 Sveltia CMS 維護（`../starwoven-content/videos/`；規格書 `docs/specs/home-videos-cms-plan.md` 第六節）：原 3 支示範長片已移除，6 支頻道短影音已遷入內容 repo。
 
 ### 10.1 頁面標題與 SEO
 - **`<title>`**：星靈放映室 — 星靈織語 Starwoven
 - **meta description**：星靈放映室：完整影片與短影音，依發布時間由新到舊排列，點下封面即可直接播放。
-- 頁面設 `noindex`（比照 `/tarot`，DEC-073），不供搜尋引擎索引；第一步不加入導覽列。
+- 正式公開頁（不設 `noindex`，開放搜尋引擎索引）；已加入桌機與手機導覽列，位於「星靈專欄」之後。
 
 ### 10.2 頁首（Header）
 - **裝飾標籤**：✦ STARWOVEN VIDEOS ✦
@@ -352,7 +352,7 @@
 - **按鈕文案**：前往 YouTube 頻道
   - 連結：`https://www.youtube.com/channel/UCw30YbjMjchOx-lAYGfQUoQ`（官方頻道，另開新分頁）
 
-### 10.3 兩區區塊標題
+### 10.3 兩區區塊標題與影片內容
 - **完整影片**（16:9 橫式；手機 1 欄、電腦 2 欄）
 - **短影音**（9:16 直式；手機 2 欄、平板 3 欄、電腦 4 欄）
-- 卡片文案（影片標題、發布日期、簡介、自由標籤）隨第二步由內容 repo 維護，本文件不登錄；3 支完整影片示範片於第二步移除，6 支短影音保留標題、網址與發布日期遷入內容 repo（其上標籤僅供本次版型檢視）。
+- **影片卡片**：見 CMS（`../starwoven-content/videos/`）。系統依 YouTube 網址自動分區（`/shorts/` → 短影音；`watch?v=`、`youtu.be/` → 完整影片），兩區皆依發布日期由新到舊排序。任一區零筆時整區隱藏；兩區皆空時保留頁首並顯示「精彩影片籌備中，敬請期待」。

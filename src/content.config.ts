@@ -6,6 +6,7 @@ import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 import { YOUTUBE_SHORTS_HINT, YOUTUBE_SHORTS_PATTERN } from './lib/courses/youtube-id';
 import { EXTERNAL_URL_HINT, isValidExternalUrl } from './lib/content/external-url';
+import { VIDEO_URL_HINT, VIDEO_URL_PATTERN, parseVideoUrl } from './lib/videos/helpers';
 
 const WEBSITE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT_DIR = resolve(WEBSITE_ROOT, process.env.CONTENT_DIR ?? '../starwoven-content');
@@ -15,6 +16,7 @@ const MEETUPS_DIR = resolve(CONTENT_DIR, 'meetups');
 const HOME_SLIDES_DIR = resolve(CONTENT_DIR, 'home-slides');
 const REVIEWS_DIR = resolve(CONTENT_DIR, 'reviews');
 const BOOTHS_DIR = resolve(CONTENT_DIR, 'booths');
+const VIDEOS_DIR = resolve(CONTENT_DIR, 'videos');
 
 // 防呆：目錄不存在或非目錄時，glob 只會警告並產出零篇文章，必須改為建置失敗
 if (!existsSync(BLOG_DIR) || !statSync(BLOG_DIR).isDirectory()) {
@@ -78,6 +80,50 @@ const reviewRating = z
   .int('星等必須是 1 到 5 的整數')
   .min(1, '星等必須是 1 到 5 的整數')
   .max(5, '星等必須是 1 到 5 的整數');
+
+/**
+ * 影片頁 YouTube 網址：只接受 `/shorts/`、`watch?v=`、`youtu.be/`（與後台 pattern 同一條無旗標正規式）。
+ */
+const videoUrl = z.preprocess(
+  (v) => (typeof v === 'string' ? v.trim() : v),
+  z
+    .string({ error: 'YouTube 網址必填' })
+    .min(1, 'YouTube 網址不可為空')
+    .refine((u) => VIDEO_URL_PATTERN.test(u) && parseVideoUrl(u) !== null, {
+      error: VIDEO_URL_HINT,
+    }),
+);
+
+/**
+ * 影片發布日期（UTC date-only）：同時接受 YAML 未加引號解析出的 Date 與單引號字串（output.yaml.quote: single）。
+ * 拒絕空值、布林值、數字或不存在的日期（如 2026-02-30）。
+ */
+const publishedDate = z.preprocess((value) => {
+  if (value instanceof Date) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (dateOnly) {
+      const [, y, m, d] = dateOnly.map(Number);
+      const parsed = new Date(Date.UTC(y, m - 1, d));
+      if (
+        parsed.getUTCFullYear() === y &&
+        parsed.getUTCMonth() === m - 1 &&
+        parsed.getUTCDate() === d
+      ) {
+        return parsed;
+      }
+      return null;
+    }
+    if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
+      const parsed = new Date(trimmed);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+  }
+  return value;
+}, z.date({ error: '發布日期格式不正確（請使用 YYYY-MM-DD）' }));
 
 const blog = defineCollection({
   // 只收 .md：.mdx 可在建置時執行程式（CMS 規格書第六節第 1 點）
@@ -255,4 +301,21 @@ const booths = defineCollection({
   }),
 });
 
-export const collections = { blog, workshops, meetups, 'home-slides': homeSlides, reviews, booths };
+/**
+ * 星靈放映室影片（home-videos-cms-plan 第六節）。
+ * 標題、YouTube 網址、發布日期必填；簡介與自由標籤選填；無排序與直／橫式欄位（依網址自動分區、依發布日期由新到舊排序）；
+ * 沒有任何一筆是合法狀態（保留頁首並顯示籌備提示），故目錄不存在或沒有 .md 都不視為錯誤。
+ */
+const videos = defineCollection({
+  // 只收 .md（CMS 規格書第六節第 1 點）
+  loader: glob({ pattern: '**/*.md', base: pathToFileURL(VIDEOS_DIR) }),
+  schema: z.object({
+    title: requiredText('標題'),
+    url: videoUrl,
+    publishedAt: publishedDate,
+    description: blank(z.string().trim().optional()),
+    tags: blank(z.array(z.string()).optional()),
+  }),
+});
+
+export const collections = { blog, workshops, meetups, 'home-slides': homeSlides, reviews, booths, videos };
