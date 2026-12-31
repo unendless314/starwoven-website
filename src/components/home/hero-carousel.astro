@@ -1,0 +1,129 @@
+---
+/**
+ * 首頁 Hero 右側輪播海報（home-slides collection，正本在內容 repo 的 home-slides/）。
+ * 規則見 docs/specs/home-videos-cms-plan.md 第三節：
+ * - 多張：淡入淡出、左右箭頭、下方圓點、手勢滑動與自動輪播
+ * - 1 張：不輸出箭頭與圓點，不自動切換
+ * - 0 張：保留外框並顯示「最新活動籌備中，敬請期待」，無程式保底圖
+ */
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import { sortByOrder } from '../../lib/content/sort';
+
+/** 海報寬度與 sizes：cms-plan 第八節（480／960／原寸，上限 1440）＋容器最大寬 460px */
+const SLIDE_WIDTHS = [480, 960, 1440];
+const SLIDE_SIZES = '(min-width: 640px) 460px, 100vw';
+
+const slides = sortByOrder(await getCollection('home-slides'));
+const hasMultiple = slides.length > 1;
+---
+
+<!-- 右側欄位：圖片位置 A (Hero 幻燈片輪播・優雅淡入淡出) -->
+<div class="lg:col-span-5 flex flex-col items-center justify-center relative w-full">
+  <!-- 輪播主要容器 -->
+  <div
+    id="hero-carousel"
+    class="relative w-full max-w-[420px] sm:max-w-[460px] aspect-[888/1152] select-none group"
+  >
+    {slides.length === 0 ? (
+      <div class="w-full h-full rounded-2xl bg-card-soft backdrop-blur-md border border-line flex flex-col items-center justify-center p-8 text-center shadow-sm transition-colors">
+        <span class="text-2xl text-accent-blue dark:text-moon-blue mb-3" aria-hidden="true">✦</span>
+        <p class="text-base sm:text-lg font-huninn font-semibold text-heading tracking-wider transition-colors">
+          最新活動籌備中，敬請期待
+        </p>
+      </div>
+    ) : (
+      <div class="relative w-full h-full">
+        {slides.map((slide, index) => {
+          const { image, alt, link } = slide.data;
+          const hasLink = Boolean(link);
+          const SlideTag = hasLink ? 'a' : 'div';
+          const isActive = index === 0;
+          return (
+            <SlideTag
+              href={link}
+              target={hasLink ? '_blank' : undefined}
+              rel={hasLink ? 'noopener noreferrer' : undefined}
+              tabindex={hasLink ? (isActive ? '0' : '-1') : undefined}
+              aria-hidden={isActive ? 'false' : 'true'}
+              class:list={[
+                'hero-slide absolute inset-0 flex items-center justify-center transition-all duration-700 ease-in-out',
+                hasLink && 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent-blue rounded-2xl',
+                isActive
+                  ? 'opacity-100 scale-100 z-10 pointer-events-auto'
+                  : 'opacity-0 scale-98 z-0 pointer-events-none',
+              ]}
+              data-slide-index={index}
+            >
+              <Image
+                src={image}
+                widths={SLIDE_WIDTHS}
+                sizes={SLIDE_SIZES}
+                alt={alt}
+                class="w-full h-full object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.55)] transition-transform duration-500 hover:scale-102 rounded-2xl"
+                loading={isActive ? 'eager' : 'lazy'}
+              />
+              {hasLink && <span class="sr-only">點擊前往：{alt}</span>}
+            </SlideTag>
+          );
+        })}
+      </div>
+    )}
+
+    {hasMultiple && (
+      <>
+        <!-- 左右切換箭頭 (桌機 hover 時淡入，支援鍵盤與點擊切換) -->
+        <button
+          type="button"
+          id="hero-carousel-prev"
+          class="absolute left-1 sm:-left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/80 dark:bg-star-indigo-dark/85 backdrop-blur-md border border-line-strong text-heading shadow-md hover:bg-accent-blue hover:text-white dark:hover:bg-accent-blue flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all duration-300 cursor-pointer active:scale-95"
+          aria-label="上一張圖片"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="hero-carousel-next"
+          class="absolute right-1 sm:-right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/80 dark:bg-star-indigo-dark/85 backdrop-blur-md border border-line-strong text-heading shadow-md hover:bg-accent-blue hover:text-white dark:hover:bg-accent-blue flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all duration-300 cursor-pointer active:scale-95"
+          aria-label="下一張圖片"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </>
+    )}
+  </div>
+
+  <!-- 下方指示圓點 (Dots Pagination) -->
+  {hasMultiple && (
+    <div
+      class="flex items-center justify-center gap-2.5 mt-5 sm:mt-6 z-20"
+      id="hero-carousel-dots"
+      role="tablist"
+      aria-label="幻燈片導覽圓點"
+    >
+      {slides.map((slide, index) => (
+        <button
+          type="button"
+          class:list={[
+            'hero-carousel-dot h-2.5 rounded-full transition-all duration-300 cursor-pointer focus:outline-none',
+            index === 0
+              ? 'w-7 bg-accent-blue dark:bg-star-gold shadow-xs'
+              : 'w-2.5 bg-star-indigo-dark/25 dark:bg-white/30 hover:bg-accent-blue/60 dark:hover:bg-white/60',
+          ]}
+          data-dot-index={index}
+          aria-label={`切換至第 ${index + 1} 張：${slide.data.alt}`}
+          aria-selected={index === 0 ? 'true' : 'false'}
+          role="tab"
+        />
+      ))}
+    </div>
+  )}
+</div>
+
+<script>
+  import '../../scripts/hero-carousel';
+</script>

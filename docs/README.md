@@ -42,6 +42,7 @@
 | --- | --- |
 | [`ops/vps-deploy-runbook.md`](ops/vps-deploy-runbook.md) | VPS 日常部署、權限表、禁止事項與異常處理。 |
 | [`ops/editor-guide-courses.md`](ops/editor-guide-courses.md) | 編輯者教學（後台操作）：主題工作坊與實體交流會的新增／修改／刪除、排序、媒體與照片規則與安全事項。 |
+| [`ops/editor-guide-home-videos.md`](ops/editor-guide-home-videos.md) | 編輯者教學（後台操作）：首頁輪播海報（及後續評價、出攤、影片頁）的新增／修改／刪除、排序、空白顯示與安全事項。 |
 
 ### `docs/archive/`（一次性紀錄，已凍結）
 

@@ -5,12 +5,14 @@ import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 import { YOUTUBE_SHORTS_HINT, YOUTUBE_SHORTS_PATTERN } from './lib/courses/youtube-id';
+import { EXTERNAL_URL_HINT, isValidExternalUrl } from './lib/content/external-url';
 
 const WEBSITE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT_DIR = resolve(WEBSITE_ROOT, process.env.CONTENT_DIR ?? '../starwoven-content');
 const BLOG_DIR = resolve(CONTENT_DIR, 'blog');
 const WORKSHOPS_DIR = resolve(CONTENT_DIR, 'workshops');
 const MEETUPS_DIR = resolve(CONTENT_DIR, 'meetups');
+const HOME_SLIDES_DIR = resolve(CONTENT_DIR, 'home-slides');
 
 // 防呆：目錄不存在或非目錄時，glob 只會警告並產出零篇文章，必須改為建置失敗
 if (!existsSync(BLOG_DIR) || !statSync(BLOG_DIR).isDirectory()) {
@@ -57,6 +59,14 @@ const orderNumber = z
     { error: '排序必須是數字' },
   )
   .transform((value) => Number(value));
+
+/**
+ * 外部連結（海報、出攤共用）：只接受 https:// 或 http:// 完整網址，先 trim 再驗證。
+ */
+const externalUrl = z.preprocess(
+  (v) => (typeof v === 'string' ? v.trim() : v),
+  z.string().refine(isValidExternalUrl, { error: EXTERNAL_URL_HINT }),
+);
 
 const blog = defineCollection({
   // 只收 .md：.mdx 可在建置時執行程式（CMS 規格書第六節第 1 點）
@@ -181,4 +191,21 @@ const meetups = defineCollection({
     }),
 });
 
-export const collections = { blog, workshops, meetups };
+/**
+ * 首頁輪播海報（home-videos-cms-plan 第三節）。
+ * 圖片與替代文字必填，連結選填且只接受 http(s) 網址；
+ * 沒有任何一筆是合法狀態（保留外框顯示籌備提示），故目錄不存在或沒有 .md 都不視為錯誤。
+ */
+const homeSlides = defineCollection({
+  // 只收 .md（CMS 規格書第六節第 1 點）
+  loader: glob({ pattern: '**/*.md', base: pathToFileURL(HOME_SLIDES_DIR) }),
+  schema: ({ image }) =>
+    z.object({
+      image: image(),
+      alt: requiredText('替代文字'),
+      link: blank(externalUrl.optional()),
+      order: blank(orderNumber.optional()),
+    }),
+});
+
+export const collections = { blog, workshops, meetups, 'home-slides': homeSlides };

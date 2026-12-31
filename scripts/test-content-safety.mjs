@@ -15,6 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { YOUTUBE_SHORTS_PATTERN, parseYoutubeId } from '../src/lib/courses/youtube-id.ts';
 import { checkOfficialMeetups, runMeetupTests } from './test-content-meetups.mjs';
+import { checkOfficialHome, runHomeTests } from './test-content-home.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sourceContentDir = resolve(root, '../starwoven-content');
@@ -29,6 +30,7 @@ const blogDir = join(tempRoot, 'blog');
 cpSync(sourceBlogDir, blogDir, { recursive: true });
 const workshopsDir = join(tempRoot, 'workshops');
 const meetupsDir = join(tempRoot, 'meetups');
+const homeSlidesDir = join(tempRoot, 'home-slides');
 
 const astroBin = join(root, 'node_modules/astro/bin/astro.mjs');
 // 每次執行用唯一檔名，且只寫入不存在的檔案、只刪自己建立的檔案：絕不碰到同名的真實文章
@@ -262,6 +264,12 @@ const workshopMustPass = [
 /** 讀取建置後的 /courses 頁面 HTML */
 function coursesPage() {
   const page = join(root, 'dist/client/courses/index.html');
+  return existsSync(page) ? readFileSync(page, 'utf8') : '';
+}
+
+/** 讀取建置後的首頁 HTML */
+function homePage() {
+  const page = join(root, 'dist/client/index.html');
   return existsSync(page) ? readFileSync(page, 'utf8') : '';
 }
 
@@ -588,6 +596,7 @@ try {
         report(problems.length === 0, '正式內容：海報 srcset／sizes／data-poster-src 正確', problems.join('、'));
       }
       checkOfficialMeetups(html, { extractSection, report });
+      checkOfficialHome(homePage(), { report });
     }
   }
 
@@ -600,6 +609,19 @@ try {
     build,
     coursesPage,
     extractSection,
+    report,
+  });
+
+  runHomeTests({
+    root,
+    homeSlidesDir,
+    sveltiaGetRegex,
+    writeEntry,
+    resetDir,
+    seedImage,
+    cleanupFixtures,
+    build,
+    homePage,
     report,
   });
 

@@ -156,3 +156,34 @@ collections:
         required: false
         accept: .jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic
       # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填
+  - name: home-slides
+    label: 首頁輪播海報
+    label_singular: 海報
+    folder: /home-slides
+    create: true
+    extension: md
+    format: frontmatter
+    media_folder: images
+    public_folder: images
+    # 檔名由系統產生（12 碼十六進位），編輯者不能改（撞名時後端自動加 -數字）
+    slug:
+      template: '{{uuid_short}}'
+      editable: false
+    reorder: true
+    summary: '{{alt}}'
+    fields:
+      - name: image
+        label: 海報圖片
+        widget: image
+        hint: 建議直式 3:4；上傳時會自動轉為 WebP（寬度上限 1920、單檔 2 MB 以內）
+        accept: .jpg,.jpeg,.png,.webp,.heic,image/jpeg,image/png,image/webp,image/heic
+      - { name: alt, label: 替代文字, widget: string, hint: 說明海報內容，供螢幕報讀與搜尋引擎使用 }
+      - name: link
+        label: 連結
+        widget: string
+        required: false
+        hint: '選填，留空即不可點擊。如需導向官方 LINE 可複製：https://line.me/R/ti/p/@347fucvj?ts=07031038&oat_content=url'
+        pattern:
+          - '/^https?://[^\s/?#]+(?:[/?#][^\s]*)?$/i'
+          - '只接受以 https:// 或 http:// 開頭的完整網址'
+      # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填
