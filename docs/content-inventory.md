@@ -4,7 +4,7 @@
 > 來源依據：原站 Canva 網站原始資料與發布快取完全解析  
 > 規範遵循：依照 `AGENTS.md`，此文件為全站各頁面文案的唯一真實來源（Single Source of Truth），所有頁面切版時嚴格依此為準，不得憑空編造。
 >
-> **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 星靈專欄文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會、`../starwoven-content/home-slides` 首頁輪播海報、`../starwoven-content/reviews` 學員評價）正本在內容 repo，由編輯者維護，不列入本文件之文案 SSOT 範圍。
+> **CMS 維護內容除外**：由 Sveltia CMS 管理的內容（`../starwoven-content/blog` 星靈專欄文章與圖片、`../starwoven-content/workshops` 主題工作坊、`../starwoven-content/meetups` 實體交流會、`../starwoven-content/home-slides` 首頁輪播海報、`../starwoven-content/reviews` 學員評價、`../starwoven-content/booths` 星靈出攤）正本在內容 repo，由編輯者維護，不列入本文件之文案 SSOT 範圍。
 
 ---
 
@@ -47,8 +47,8 @@
   > 透過交流與練習，陪你從理解走向實踐。
 - **星靈出攤（取代原「三大品牌核心特色」三張卡）**：
   - 小標題：✦ 星靈出攤 ✦
-  - 活動卡片：內容以「星靈出攤」試算表為 SSOT（主題／日期／時間／地點／連結，最多 3 場），本文件不登錄
-  - 提示卡（0 場活動、載入失敗共用；**佔位，待業主定稿**）：✦ 最新出攤資訊將於官方 LINE 公告
+  - 活動卡片：見 CMS（`../starwoven-content/booths/`）。建置時直接寫入 HTML，依後台拖曳順序只顯示最前面 3 場；1／2／3 場自動切換單張寬卡／兩欄／三欄，選填欄位（日期、時間、地點、連結）留空即不顯示。
+  - 提示卡（0 場時顯示）：✦ 最新出攤資訊將於官方 LINE 公告
 - **主視覺幻燈片輪播（DEC-086）**：見 CMS（`../starwoven-content/home-slides/`）。不限張數、依後台拖曳順序播放；只有 1 張時不顯示箭頭與圓點且不自動切換；沒有海報時保留外框並顯示「最新活動籌備中，敬請期待」，不留寫死保底圖。連結為選填且不設預設值，留空即不可點擊。
 
 ### 1.2 探索生命可能（四大核心服務類別；DEC-089 依業主 2026-11-09 指示改版）

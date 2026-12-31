@@ -1,7 +1,7 @@
 // 首頁 CMS collection 建置閘、共用 helper 與頁面斷言測試（由 scripts/test-content-safety.mjs 統一啟動）。
 // 規則見 docs/specs/home-videos-cms-plan.md 第二、三節。
 
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sortByOrder } from '../src/lib/content/sort.ts';
 import {
@@ -95,6 +95,15 @@ const reviewMustFail = [
   ['評價排序為布林值', 'name: 測試學員\ncomment: 很棒的體驗\norder: false\n', '排序必須是數字'],
 ];
 
+/** 應讓建置失敗的出攤案例：[名稱, frontmatter, 錯誤訊息須包含的字] */
+const boothMustFail = [
+  ['出攤缺主題', 'date: 2026/12/25\n', '主題必填'],
+  ['出攤主題為純空白', "title: '   '\ndate: 2026/12/25\n", '主題不可為空'],
+  ['出攤連結為 javascript:', 'title: 測試市集\nlink: javascript:alert(1)\n', EXTERNAL_URL_HINT],
+  ['出攤連結缺協定（www.example.com）', 'title: 測試市集\nlink: www.example.com\n', EXTERNAL_URL_HINT],
+  ['出攤排序為布林值', 'title: 測試市集\norder: false\n', '排序必須是數字'],
+];
+
 /** 應讓建置失敗的海報案例：[名稱, frontmatter, 錯誤訊息須包含的字] */
 const slideMustFail = [
   ['海報缺圖片欄位', 'alt: 測試海報\n', 'image'],
@@ -183,8 +192,22 @@ function extractTrack1Cards(sectionHtml) {
   return { trackCount: tracks.length - 1, cards };
 }
 
-/** 檢查正式內容建置出的首頁 4 張輪播海報與 6 則學員評價 */
-export function checkOfficialHome(html, { report }) {
+/** 擷取星靈出攤區塊（#booth-section） */
+function extractBoothSection(html) {
+  const start = html.indexOf('id="booth-section"');
+  if (start < 0) return '';
+  const end = html.indexOf('id="hero-carousel"', start);
+  return end < 0 ? html.slice(start) : html.slice(start, end);
+}
+
+/** 擷取所有 data-booth-card 元素 */
+function extractBoothCards(boothHtml) {
+  const matches = [...boothHtml.matchAll(/<(a|div)\b([^>]*\bdata-booth-card\b[^>]*)>([\s\S]*?)<\/\1>/g)];
+  return matches.map((m) => ({ tag: m[1], attrs: m[2], inner: m[3] }));
+}
+
+/** 檢查正式內容建置出的首頁 4 張輪播海報、6 則學員評價與星靈出攤（無舊 Apps Script 殘留） */
+export function checkOfficialHome(html, { root, report }) {
   const carousel = extractHeroCarousel(html);
   const slides = extractSlideBlocks(carousel);
   const problems = [];
@@ -255,6 +278,29 @@ export function checkOfficialHome(html, { report }) {
     '正式內容：首頁 6 則學員評價順序、原文、首字、6 色漸層與星等正確',
     reviewProblems.join('、'),
   );
+
+  // 正式內容：星靈出攤已改建置時 HTML，產物不含舊 JSONP／skeleton／booth_load_error
+  const boothHtml = extractBoothSection(html);
+  const boothProblems = [];
+  if (!boothHtml) boothProblems.push('缺少 #booth-section');
+  for (const forbidden of ['__boothJsonp_', 'booth_load_error', 'data-booth-skeleton', 'booth-card-template']) {
+    if (html.includes(forbidden)) boothProblems.push(`首頁 HTML 殘留「${forbidden}」`);
+  }
+  const astroDir = join(root, 'dist/client/_astro');
+  if (existsSync(astroDir)) {
+    for (const file of readdirSync(astroDir)) {
+      if (!file.endsWith('.js') && !file.endsWith('.mjs')) continue;
+      const js = readFileSync(join(astroDir, file), 'utf8');
+      for (const forbidden of ['__boothJsonp_', 'booth_load_error']) {
+        if (js.includes(forbidden)) boothProblems.push(`bundle ${file} 殘留「${forbidden}」`);
+      }
+    }
+  }
+  report(
+    boothProblems.length === 0,
+    '正式內容：星靈出攤為建置時 HTML，產物無舊 JSONP／skeleton／booth_load_error',
+    boothProblems.join('、'),
+  );
 }
 
 /** 執行首頁共用 helper、設定同步與海報 collection 測試 */
@@ -262,6 +308,7 @@ export function runHomeTests({
   root,
   homeSlidesDir,
   reviewsDir,
+  boothsDir,
   sveltiaGetRegex,
   writeEntry,
   resetDir,
@@ -273,6 +320,7 @@ export function runHomeTests({
 }) {
   const writeSlide = (slug, frontmatter) => writeEntry(homeSlidesDir, slug, frontmatter);
   const writeReview = (slug, frontmatter) => writeEntry(reviewsDir, slug, frontmatter);
+  const writeBooth = (slug, frontmatter) => writeEntry(boothsDir, slug, frontmatter);
 
   // ---- 記憶體內檢查（不需建置） ----
   {
@@ -319,13 +367,35 @@ export function runHomeTests({
     );
 
     // 後台 reviews：任何選填欄位都不設 default，也不設頭像欄位
-    const reviewsSection = nextSection >= 0 ? configText.slice(nextSection) : '';
+    const boothsStart = configText.indexOf('- name: booths', nextSection + 1);
+    const reviewsSection = nextSection >= 0 ? configText.slice(nextSection, boothsStart >= 0 ? boothsStart : undefined) : '';
     const reviewsNoDefault = reviewsSection.length > 0 && !/\bdefault\s*:/m.test(reviewsSection);
     const reviewsNoAvatar = !/\bname:\s*avatar/i.test(reviewsSection);
     report(
       reviewsNoDefault && reviewsNoAvatar,
       '後台 reviews 不設任何選填欄位 default 且不設頭像欄位',
       reviewsNoDefault && reviewsNoAvatar ? '' : `noDefault=${reviewsNoDefault}、noAvatar=${reviewsNoAvatar}`,
+    );
+
+    // 後台 booths：連結 pattern 與 external-url.ts 一致、不設 default、含「只顯示排在最前面的 3 場」提示
+    const boothsSection = boothsStart >= 0 ? configText.slice(boothsStart) : '';
+    const boothPatternLine = boothsSection
+      .split(/\r?\n/)
+      .find((line) => line.includes('/^https?://'));
+    const boothLiteral = boothPatternLine ? boothPatternLine.trim().match(/^-\s*'(.*)'\s*$/) : null;
+    const boothCompiled = boothLiteral ? sveltiaGetRegex(boothLiteral[1]) : null;
+    const boothPatternOk =
+      boothCompiled !== null &&
+      boothCompiled.source === EXTERNAL_URL_PATTERN.source &&
+      boothCompiled.flags === EXTERNAL_URL_PATTERN.flags;
+    const boothNoDefault = boothsSection.length > 0 && !/\bdefault\s*:/m.test(boothsSection);
+    const boothHasLimitHint = boothsSection.includes('只顯示排在最前面的 3 場');
+    report(
+      boothPatternOk && boothNoDefault && boothHasLimitHint,
+      '後台 booths 連結 pattern 一致、不設 default 且含前 3 場提示',
+      boothPatternOk && boothNoDefault && boothHasLimitHint
+        ? ''
+        : `patternOk=${boothPatternOk}、noDefault=${boothNoDefault}、limitHint=${boothHasLimitHint}`,
     );
   }
 
@@ -564,6 +634,149 @@ export function runHomeTests({
     report(
       ok,
       '應通過：2 則評價（排序、4／5 星、漸層循環、每軌 6 張且僅前 2 張對螢幕報讀可見）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // ---- 星靈出攤：建置案例 ----
+  // 缺目錄：0 場顯示提示卡
+  cleanupFixtures();
+  resetDir(boothsDir);
+  {
+    const { code, out } = build();
+    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const problems = [];
+    if (!section.includes('✦ 最新出攤資訊將於官方 LINE 公告')) problems.push('缺少 0 場提示卡');
+    if (section.includes('data-booth-grid')) problems.push('0 場不應輸出活動網格');
+    if (section.includes('data-booth-skeleton')) problems.push('不應有 loading skeleton');
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：沒有 booths/ 目錄（顯示 0 場提示卡、無 skeleton）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // 空目錄（無 .md）
+  resetDir(boothsDir);
+  mkdirSync(boothsDir, { recursive: true });
+  {
+    const { code, out } = build();
+    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const ok = code === 0 && section.includes('✦ 最新出攤資訊將於官方 LINE 公告') && !section.includes('data-booth-grid');
+    report(
+      ok,
+      '應通過：booths/ 存在但沒有 .md（顯示 0 場提示卡）',
+      ok ? '' : `exit=${code}\n${out.slice(-800)}`,
+    );
+  }
+
+  for (const [name, frontmatter, expected] of boothMustFail) {
+    cleanupFixtures();
+    writeBooth('zz-booth-fail', frontmatter);
+    const { code, out } = build();
+    const ok = code !== 0 && out.includes(expected);
+    report(ok, `應失敗：${name}`, ok ? '' : `exit=${code}，輸出未含「${expected}」\n${out.slice(-800)}`);
+  }
+
+  // 1 場（只填主題，無資訊行、無連結）：grid-cols-1、<div>、無 data-booth-info、無活動詳情
+  {
+    cleanupFixtures();
+    writeBooth('one-minimal', 'title: 純主題市集\norder: 1\n');
+    const { code, out } = build();
+    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const cards = extractBoothCards(section);
+    const problems = [];
+    if (cards.length !== 1) problems.push(`卡片數為 ${cards.length}（預期 1）`);
+    if (!section.includes('grid-cols-1')) problems.push('1 場應為 grid-cols-1');
+    if (cards[0]?.tag !== 'div') problems.push('無連結卡片應為 <div>');
+    if (cards[0]?.inner.includes('data-booth-info')) problems.push('無日期／時間／地點時不應輸出資訊容器');
+    if (cards[0]?.inner.includes('活動詳情')) problems.push('無連結不應顯示活動詳情');
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：1 場純主題出攤（無資訊容器、<div> 不可點擊、無活動詳情）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // 1 場（完整欄位＋http:// 連結）：橫排資訊、<a>、外連屬性與 GA data 屬性
+  {
+    cleanupFixtures();
+    writeBooth(
+      'one-linked',
+      'title: 連結測試市集\ndate: 2027/1/10\ntime: "13:00-19:00"\nlocation: 高雄駁二\nlink: http://example.com/market?id=1\norder: 1\n',
+    );
+    const { code, out } = build();
+    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const cards = extractBoothCards(section);
+    const problems = [];
+    if (cards.length !== 1) problems.push(`卡片數為 ${cards.length}（預期 1）`);
+    if (!section.includes('flex-row flex-wrap')) problems.push('1 場寬卡應為橫排資訊列');
+    if (cards[0]?.tag !== 'a') problems.push('有連結卡片應為 <a>');
+    if (!cards[0]?.attrs.includes('target="_blank"') || !cards[0]?.attrs.includes('rel="noopener noreferrer"')) {
+      problems.push('缺少外連安全屬性');
+    }
+    if (!cards[0]?.attrs.includes('data-booth-host="example.com"') || !cards[0]?.attrs.includes('data-booth-title="連結測試市集"')) {
+      problems.push('缺少 GA 所需 data-booth-title／data-booth-host');
+    }
+    if (!cards[0]?.inner.includes('活動詳情 ↗') || !cards[0]?.inner.includes('（另開新分頁）')) {
+      problems.push('缺少「活動詳情 ↗」或無障礙提示');
+    }
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：1 場有連結出攤（寬卡橫排、http:// 外連屬性與 GA host 資料正確）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // 2 場（選填列留空不輸出）：sm:grid-cols-2
+  {
+    cleanupFixtures();
+    writeBooth('b1', 'title: 第一場\ndate: 2027/2/1\norder: 1\n');
+    writeBooth('b2', 'title: 第二場\nlocation: 台南藍晒圖\norder: 2\n');
+    const { code, out } = build();
+    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const cards = extractBoothCards(section);
+    const problems = [];
+    if (cards.length !== 2) problems.push(`卡片數為 ${cards.length}（預期 2）`);
+    if (!section.includes('sm:grid-cols-2')) problems.push('2 場應為 sm:grid-cols-2');
+    if (cards[0]?.inner.includes('data-booth-row="time"') || cards[0]?.inner.includes('data-booth-row="location"')) {
+      problems.push('第一場不應輸出空的時間／地點列');
+    }
+    if (cards[1]?.inner.includes('data-booth-row="date"') || cards[1]?.inner.includes('data-booth-row="time"')) {
+      problems.push('第二場不應輸出空的日期／時間列');
+    }
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：2 場出攤（sm:grid-cols-2、留空資訊列不輸出）',
+      ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
+    );
+  }
+
+  // 4 場（只顯示前 3 場，依 order／id 排序）：sm:grid-cols-3
+  {
+    cleanupFixtures();
+    writeBooth('d-fourth', 'title: 第四場不顯示\n');
+    writeBooth('a-third', 'title: 第三場\n');
+    writeBooth('z-first', 'title: 第一場\norder: 1\n');
+    writeBooth('m-second', 'title: 第二場\nlink: https://example.org/b2\norder: 2\n');
+    const { code, out } = build();
+    const section = code === 0 ? extractBoothSection(homePage()) : '';
+    const cards = extractBoothCards(section);
+    const problems = [];
+    if (cards.length !== 3) problems.push(`4 場時卡片數為 ${cards.length}（預期只顯示 3 場）`);
+    if (!section.includes('sm:grid-cols-3')) problems.push('3 場以上應為 sm:grid-cols-3');
+    if (section.includes('第四場不顯示')) problems.push('第 4 場不應顯示在首頁');
+    if (!cards[0]?.inner.includes('第一場') || !cards[1]?.inner.includes('第二場') || !cards[2]?.inner.includes('第三場')) {
+      problems.push('前 3 場順序不符');
+    }
+    const ok = code === 0 && problems.length === 0;
+    report(
+      ok,
+      '應通過：4 場出攤（只顯示前 3 場、sm:grid-cols-3、order／id 排序正確）',
       ok ? '' : `exit=${code}；${problems.join('、')}\n${out.slice(-800)}`,
     );
   }

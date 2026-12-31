@@ -2,8 +2,8 @@
 /**
  * 零洩漏 PUBLIC_*_API_URL 產物驗收腳本（CMS 第 3 步）
  *
- * 從 repo 根目錄 .env 讀取三個 PUBLIC_*_API_URL，檢查是否已編入 dist/client 產物。
- * 僅輸出三行 `NAME=PASS` 或 `NAME=FAIL`，絕不輸出任何網址、hostname、path、query 或秘密。
+ * 從 repo 根目錄 .env 讀取兩個 PUBLIC_*_API_URL，檢查是否已編入 dist/client 產物。
+ * 僅輸出兩行 `NAME=PASS` 或 `NAME=FAIL`，絕不輸出任何網址、hostname、path、query 或秘密。
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 
 const TARGET_KEYS = [
   'PUBLIC_WISHLIST_API_URL',
-  'PUBLIC_BOOTH_API_URL',
   'PUBLIC_GACHA_API_URL',
 ];
 
@@ -118,7 +117,7 @@ function isValueCompiled(value, clientContents) {
     return false;
   }
 
-  // 只比對完整值及其安全編碼變體，不以 hostname 寬鬆放行（三個 Apps Script URL 共用 script.google.com）
+  // 只比對完整值及其安全編碼變體，不以 hostname 寬鬆放行（兩個 Apps Script URL 共用 script.google.com）
   const exactCandidates = buildExactCandidates(value);
 
   for (const text of clientContents) {

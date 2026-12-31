@@ -32,6 +32,7 @@ const workshopsDir = join(tempRoot, 'workshops');
 const meetupsDir = join(tempRoot, 'meetups');
 const homeSlidesDir = join(tempRoot, 'home-slides');
 const reviewsDir = join(tempRoot, 'reviews');
+const boothsDir = join(tempRoot, 'booths');
 
 const astroBin = join(root, 'node_modules/astro/bin/astro.mjs');
 // 每次執行用唯一檔名，且只寫入不存在的檔案、只刪自己建立的檔案：絕不碰到同名的真實文章
@@ -597,7 +598,7 @@ try {
         report(problems.length === 0, '正式內容：海報 srcset／sizes／data-poster-src 正確', problems.join('、'));
       }
       checkOfficialMeetups(html, { extractSection, report });
-      checkOfficialHome(homePage(), { report });
+      checkOfficialHome(homePage(), { root, report });
     }
   }
 
@@ -617,6 +618,7 @@ try {
     root,
     homeSlidesDir,
     reviewsDir,
+    boothsDir,
     sveltiaGetRegex,
     writeEntry,
     resetDir,

@@ -241,7 +241,7 @@ if [ -z "$WEBSITE_SHA" ]; then
   WEBSITE_SHA="$(runuser -u "$BUILD_USER" -- git -C "$WEBSITE_DIR" rev-parse HEAD 2>/dev/null || true)"
 fi
 
-# 4.5. 在任何 rsync 前，以建置帳號驗證三個 PUBLIC_*_API_URL 已編入 dist/client（僅輸出 PASS/FAIL）
+# 4.5. 在任何 rsync 前，以建置帳號驗證兩個 PUBLIC_*_API_URL 已編入 dist/client（僅輸出 PASS/FAIL）
 step "驗證 PUBLIC_*_API_URL 產物（$CHECK_PUBLIC_ENV_SCRIPT）"
 runuser -u "$BUILD_USER" -- /usr/bin/env PATH="$PATH" node "$CHECK_PUBLIC_ENV_SCRIPT" \
   || record_failure_and_die "PUBLIC_*_API_URL 產物檢查失敗，未觸碰線上目錄"

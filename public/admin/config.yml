@@ -214,3 +214,31 @@ collections:
         required: false
         hint: 留空顯示 5 星（1～5 的整數）
       # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填
+  - name: booths
+    label: 星靈出攤
+    label_singular: 出攤場次
+    folder: /booths
+    create: true
+    extension: md
+    format: frontmatter
+    description: 首頁只顯示排在最前面的 3 場，可拖曳調整順序；過期場次不會自動下架，請自行刪除或修改。
+    # 檔名由系統產生（12 碼十六進位），編輯者不能改（撞名時後端自動加 -數字）
+    slug:
+      template: '{{uuid_short}}'
+      editable: false
+    reorder: true
+    summary: '{{title}}'
+    fields:
+      - { name: title, label: 主題, widget: string, hint: 最多顯示 2 行；首頁只顯示排在最前面的 3 場 }
+      - { name: date, label: 日期, widget: string, required: false, hint: 選填，自由文字原樣顯示（例如 2026/11/21-11/22） }
+      - { name: time, label: 時間, widget: string, required: false, hint: 選填，自由文字（例如 12:00-18:00） }
+      - { name: location, label: 地點, widget: string, required: false, hint: 選填，自由文字 }
+      - name: link
+        label: 連結
+        widget: string
+        required: false
+        hint: 選填，主辦方活動頁或貼文完整網址（留空則卡片不可點擊）
+        pattern:
+          - '/^https?://[^\s/?#]+(?:[/?#][^\s]*)?$/i'
+          - '只接受以 https:// 或 http:// 開頭的完整網址'
+      # 排序不設欄位：由列表的拖曳排序（reorder）寫入 order 鍵，編輯者不手填

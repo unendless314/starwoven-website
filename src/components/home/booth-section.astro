@@ -1,0 +1,149 @@
+---
+/**
+ * 首頁「星靈出攤」區塊（booths collection，正本在內容 repo 的 booths/）。
+ * 規則見 docs/specs/home-videos-cms-plan.md 第五節：
+ * - 建置時直接輸出前 3 場（依共用 sortByOrder 排序），無 loading skeleton 與前端 Apps Script 請求
+ * - 0 場顯示提示卡；1／2／3 場分別為單張寬卡／兩欄／三欄，手機皆單欄
+ * - 選填欄位留空即不輸出該行；三欄皆空時不輸出資訊容器
+ * - 有連結才輸出可聚焦 <a>、「活動詳情 ↗」與 GA4 booth_link_click（只送活動名與網域）
+ */
+import { getCollection } from 'astro:content';
+import { sortByOrder } from '../../lib/content/sort';
+
+const MAX_EVENTS = 3;
+
+const GRID_COLS: Record<number, string> = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-3',
+};
+const INFO_STACKED = 'mt-2 flex flex-col gap-1';
+const INFO_INLINE = 'mt-2 flex flex-row flex-wrap gap-x-5 gap-y-1';
+const LINK_CARD_CLASSES =
+  'cursor-pointer hover:border-accent-blue/55 dark:hover:border-white/30 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-blue';
+
+const events = sortByOrder(await getCollection('booths'))
+  .slice(0, MAX_EVENTS)
+  .map((entry) => {
+    const link = entry.data.link;
+    const host = link ? new URL(link).hostname : undefined;
+    return {
+      title: entry.data.title,
+      date: entry.data.date,
+      time: entry.data.time,
+      location: entry.data.location,
+      link,
+      host,
+      hasInfo: Boolean(entry.data.date || entry.data.time || entry.data.location),
+    };
+  });
+
+const isSingle = events.length === 1;
+const gridColsClass = GRID_COLS[events.length] ?? 'grid-cols-1';
+const infoClass = isSingle ? INFO_INLINE : INFO_STACKED;
+---
+
+<!-- 星靈出攤（建置時由 booths collection 直接輸出，最多前 3 場） -->
+<div id="booth-section" class="pt-6 sm:pt-8 border-t border-line space-y-3.5 sm:space-y-4">
+  <!-- 小標題（常駐顯示、靠左） -->
+  <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-tint border border-line-strong text-star-indigo-dark dark:text-moon-blue text-xs sm:text-sm font-huninn tracking-widest transition-colors">
+    <span>✦</span>
+    <span>星靈出攤</span>
+    <span>✦</span>
+  </div>
+
+  {events.length === 0 ? (
+    <div
+      id="booth-empty"
+      class="bg-card-soft backdrop-blur-md rounded-2xl px-4 py-4 sm:px-5 border border-line shadow-2xs transition-colors"
+    >
+      <p class="text-sm text-body font-huninn tracking-wide transition-colors">
+        ✦ 最新出攤資訊將於官方 LINE 公告
+      </p>
+    </div>
+  ) : (
+    <div data-booth-grid class:list={['grid gap-3.5 sm:gap-4', gridColsClass]}>
+      {events.map((ev) => {
+        const hasLink = Boolean(ev.link);
+        const CardTag = hasLink ? 'a' : 'div';
+        return (
+          <CardTag
+            data-booth-card
+            data-booth-title={hasLink ? ev.title : undefined}
+            data-booth-host={hasLink ? ev.host : undefined}
+            href={ev.link}
+            target={hasLink ? '_blank' : undefined}
+            rel={hasLink ? 'noopener noreferrer' : undefined}
+            class:list={[
+              'relative flex flex-col bg-card-soft backdrop-blur-md rounded-2xl p-4 sm:p-4.5 border border-line shadow-2xs transition-all duration-300',
+              hasLink && LINK_CARD_CLASSES,
+            ]}
+          >
+            <h3
+              data-booth-title
+              class="text-sm sm:text-base font-bold font-huninn text-heading tracking-wide leading-snug line-clamp-2 break-words transition-colors"
+            >
+              {ev.title}
+            </h3>
+
+            {ev.hasInfo && (
+              <div data-booth-info class={infoClass}>
+                {ev.date && (
+                  <p data-booth-row="date" class="flex items-start gap-1.5 text-xs text-muted leading-relaxed transition-colors">
+                    <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent-blue dark:text-moon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    <span class="sr-only">日期：</span><span class="break-words">{ev.date}</span>
+                  </p>
+                )}
+                {ev.time && (
+                  <p data-booth-row="time" class="flex items-start gap-1.5 text-xs text-muted leading-relaxed transition-colors">
+                    <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent-blue dark:text-moon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span class="sr-only">時間：</span><span class="break-words">{ev.time}</span>
+                  </p>
+                )}
+                {ev.location && (
+                  <p data-booth-row="location" class="flex items-start gap-1.5 text-xs text-muted leading-relaxed transition-colors">
+                    <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent-blue dark:text-moon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    <span class="sr-only">地點：</span><span class="break-words">{ev.location}</span>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {hasLink && (
+              <span data-booth-more class="mt-auto self-end pt-2 text-[11px] sm:text-xs text-emphasis font-huninn tracking-wide">
+                活動詳情 ↗<span class="sr-only">（另開新分頁）</span>
+              </span>
+            )}
+          </CardTag>
+        );
+      })}
+    </div>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('a[data-booth-card][data-booth-host]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+      if (typeof gtag === 'function') {
+        gtag('event', 'booth_link_click', {
+          booth_title: card.dataset.boothTitle ?? '',
+          destination_host: card.dataset.boothHost ?? '',
+        });
+      }
+      // 阻止冒泡至 GoogleAnalytics.astro 之 document 層級外連監聽，避免送出完整網址；不 preventDefault
+      e.stopPropagation();
+    });
+  });
+</script>

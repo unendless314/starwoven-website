@@ -14,6 +14,7 @@ const WORKSHOPS_DIR = resolve(CONTENT_DIR, 'workshops');
 const MEETUPS_DIR = resolve(CONTENT_DIR, 'meetups');
 const HOME_SLIDES_DIR = resolve(CONTENT_DIR, 'home-slides');
 const REVIEWS_DIR = resolve(CONTENT_DIR, 'reviews');
+const BOOTHS_DIR = resolve(CONTENT_DIR, 'booths');
 
 // 防呆：目錄不存在或非目錄時，glob 只會警告並產出零篇文章，必須改為建置失敗
 if (!existsSync(BLOG_DIR) || !statSync(BLOG_DIR).isDirectory()) {
@@ -236,4 +237,22 @@ const reviews = defineCollection({
   }),
 });
 
-export const collections = { blog, workshops, meetups, 'home-slides': homeSlides, reviews };
+/**
+ * 星靈出攤（home-videos-cms-plan 第五節）。
+ * 主題必填；日期、時間、地點為自由文字選填；連結選填且只接受 http(s) 網址；
+ * 沒有任何一筆是合法狀態（顯示提示卡），故目錄不存在或沒有 .md 都不視為錯誤。
+ */
+const booths = defineCollection({
+  // 只收 .md（CMS 規格書第六節第 1 點）
+  loader: glob({ pattern: '**/*.md', base: pathToFileURL(BOOTHS_DIR) }),
+  schema: z.object({
+    title: requiredText('主題'),
+    date: blank(z.string().trim().optional()),
+    time: blank(z.string().trim().optional()),
+    location: blank(z.string().trim().optional()),
+    link: blank(externalUrl.optional()),
+    order: blank(orderNumber.optional()),
+  }),
+});
+
+export const collections = { blog, workshops, meetups, 'home-slides': homeSlides, reviews, booths };

@@ -270,7 +270,7 @@ VPS 工作區已於 2026-12-02 搬移並啟用於 `/srv/starwoven-workspace/`（
 
 內容部署腳本的實作規格（2026-12-02 已完成 VPS 實測並啟用 timer）：
 1. **加鎖**（`flock`）：與程式部署**共用同一把鎖** `/var/lib/starwoven-deploy/deploy.lock`（`root:starwoven-build` `0660`，目錄 `root:root` `0755`）；程式部署阻塞等待，內容部署採 non-blocking（拿不到鎖時透過寫入鎖 `.state.lock` 只更新 `last_check_at` 與 `result=locked`，不上架）；父行程鎖 fd 涵蓋 `sudo` 上架與狀態寫入全程。
-2. **建置、結構檢查、同步**：兩套流程共用 `scripts/deploy-common.sh`（內容檢查與 build）與 `/usr/local/sbin/starwoven-publish-static`（先複製 `dist/` 至 `/var/lib/starwoven-deploy/.publish-static.XXXXXX` 0700 暫存快照消除 TOCTOU，再 `rsync -a --delete --delete-after --delay-updates --exclude=.well-known` 並設 `www-data:www-data`、`u=rwX,go=rX`）。程式部署於任何 rsync 前另以 `starwoven-build` 執行 `scripts/check-public-env.mjs` 驗證三個 `PUBLIC_*_API_URL` 已編入 `dist/client/`。
+2. **建置、結構檢查、同步**：兩套流程共用 `scripts/deploy-common.sh`（內容檢查與 build）與 `/usr/local/sbin/starwoven-publish-static`（先複製 `dist/` 至 `/var/lib/starwoven-deploy/.publish-static.XXXXXX` 0700 暫存快照消除 TOCTOU，再 `rsync -a --delete --delete-after --delay-updates --exclude=.well-known` 並設 `www-data:www-data`、`u=rwX,go=rX`）。程式部署於任何 rsync 前另以 `starwoven-build` 執行 `scripts/check-public-env.mjs` 驗證兩個 `PUBLIC_*_API_URL` 已編入 `dist/client/`。
 3. **合併多次發布**：一輪至多建置一個明確 candidate SHA。新 SHA 才 `git fetch`；以 `git show -s --format=%ct <candidate>` 判斷未滿 60 秒時不 merge，寫 `pending_sha` 與 `result=skipped_fresh` 跳過；下一輪同 SHA 直接讀本地物件（不重用舊 `FETCH_HEAD`），滿 60 秒才確認乾淨可 fast-forward 並 `git merge --ff-only <candidate>`。
 4. **防呆**：`blog/` 存在、內容 repo 無符號連結、**只計算 `blog/**/*.md`** 且大於 0（根目錄 `README.md` 不得計入）；root 靜態上架器獨立重算文章數並檢查 `dist/client/{index.html,404.html}`、`dist/server/entry.mjs` 與產物無 symlink。
 5. **建置失敗時維持原站**：所有 build 與檢查在 rsync 前完成，失敗即不碰線上。第一次上線切換前由一次性切換 SOP（原文見 `git show f782a71:docs/cms-step3-vps-sop.md`）執行一次性 root-only 手動備份（static 含 `.well-known`、app 全量）與還原（rsync 前失敗不還原；同步已開始或線上已變才整套還原 static＋app、停用 timer）；常態不另建自動回滾系統。
@@ -295,7 +295,7 @@ VPS 工作區已於 2026-12-02 搬移並啟用於 `/srv/starwoven-workspace/`（
 
 - 建置以非 root 專用系統帳號 `starwoven-build`（`/usr/sbin/nologin`）執行；不沿用 AI 服務帳號 `starwoven`，避免削弱服務隔離。
 - `/root` 為 `drwx------`，一般帳號進不去，因此 VPS 工作區搬至 `/srv/starwoven-workspace/`（`root:starwoven-build` `0750`，build 可進入但不能刪換兩個 repo 目錄項；`starwoven-content` 須先由 root 預建 `starwoven-build:starwoven-build` `0750` 空目錄再交 build clone）。搬完待驗收後移除舊位置，VPS 只留一份。
-- **`.env` 搬移與驗收**：`starwoven-website/.env` 隨 repo 同檔案系統 `mv` 至 `/srv`，設為 `starwoven-build:starwoven-build` `0600`（`starwoven` 與 `www-data` 不可讀），僅允許包含 `PUBLIC_*` 變數（須含 `PUBLIC_WISHLIST_API_URL`、`PUBLIC_BOOTH_API_URL`、`PUBLIC_GACHA_API_URL`）；程式部署 rsync 前以 `scripts/check-public-env.mjs` 零洩漏比對產物（只輸出 `PASS`/`FAIL`），上線後由人類目視三功能為正式 live 非 demo 狀態。
+- **`.env` 搬移與驗收**：`starwoven-website/.env` 隨 repo 同檔案系統 `mv` 至 `/srv`，設為 `starwoven-build:starwoven-build` `0600`（`starwoven` 與 `www-data` 不可讀），僅允許包含 `PUBLIC_*` 變數（須含 `PUBLIC_WISHLIST_API_URL`、`PUBLIC_GACHA_API_URL`）；程式部署 rsync 前以 `scripts/check-public-env.mjs` 零洩漏比對產物（只輸出 `PASS`/`FAIL`），上線後由人類目視兩功能為正式 live 非 demo 狀態。
 - **三帳號權限分工與 root 交接**：
   - `starwoven-build`：拉取 repo、執行 `npm`／build、於 `.deploy-app/` staging 執行 `npm ci --omit=dev`、持有內容 repo 唯讀 deploy key、讀寫狀態檔；讀不到 `/etc/starwoven/app.env`。
   - `root` 固定安裝副本（`root:root` `0755`，root 不得直接執行 repo 腳本或 root `npm`）：

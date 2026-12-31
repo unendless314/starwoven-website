@@ -121,7 +121,7 @@
 | **P14** | journald 現行設定／用量盤點與人類核准（條件式 drop-in） | 段 A（A5）、段 D（D5） |
 | **P15** | 一次性手動備份（含 `.well-known`）與還原 dry-run 空間／權限確認 | 段 E（E1, E2） |
 | **P16** | `nologin` 系統帳號於 `runuser`／systemd 下使用 SSH key、npm cache 與 build | 段 B（B1）、段 C（C1, C3）、段 D（D6）、段 F（F2） |
-| **P18** | `.env` 只含核准的 `PUBLIC_*`、搬移後 0600、產物三項 PASS＋人類目視非 demo | 段 A（A7）、段 B（B4）、段 E（E3, E4）、段 F（F4, F6） |
+| **P18** | `.env` 只含核准的 `PUBLIC_*`、搬移後 0600、產物兩項 PASS＋人類目視非 demo | 段 A（A7）、段 B（B4）、段 E（E3, E4）、段 F（F4, F6） |
 
 > 上表「實測段落」欄所列段 A～F 屬一次性切換 SOP 的段落（該 SOP 已於 2026-12-06 刪除），原文見 `git show f782a71:docs/cms-step3-vps-sop.md`；本表僅作查證索引，不得依此重跑切換步驟。
 

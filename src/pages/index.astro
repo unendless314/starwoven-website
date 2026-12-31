@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import CTAButton from '../components/CTAButton.astro';
 import HeroCarousel from '../components/home/hero-carousel.astro';
+import BoothSection from '../components/home/booth-section.astro';
 import TestimonialsSection from '../components/home/testimonials-section.astro';
 import { getCollection } from 'astro:content';
 
@@ -112,77 +113,7 @@ const latestPosts = (await getCollection('blog'))
           </div>
         </div>
 
-        <!-- 星靈出攤（規格書 docs/specs/booth-plan.md）：
-             內容由「星靈出攤」試算表＋Apps Script 驅動（只讀，JSONP），SSR 不寫死活動；
-             互動邏輯在 src/scripts/booth.ts（頁面層級 script 引入） -->
-        <div class="pt-6 sm:pt-8 border-t border-line space-y-3.5 sm:space-y-4">
-          <!-- 小標題（常駐顯示、靠左） -->
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-tint border border-line-strong text-star-indigo-dark dark:text-moon-blue text-xs sm:text-sm font-huninn tracking-widest transition-colors">
-            <span>✦</span>
-            <span>星靈出攤</span>
-            <span>✦</span>
-          </div>
-
-          <!-- 卡片容器：SSR 只放一個佔位框；欄數 class 由 booth.ts 依活動數加上 -->
-          <div data-booth-grid data-booth-state="loading" class="grid gap-3.5 sm:gap-4 sm:min-h-[7.5rem]" aria-live="polite">
-            <div data-booth-skeleton class="h-[7.5rem] rounded-2xl bg-card-soft border border-line animate-pulse" aria-hidden="true"></div>
-          </div>
-
-          <!-- 提示卡（0 場活動、載入失敗、未設定 API 共用；文案為佔位，待業主定稿） -->
-          <div id="booth-empty" hidden class="bg-card-soft backdrop-blur-md rounded-2xl px-4 py-4 sm:px-5 border border-line shadow-2xs transition-colors">
-            <p class="text-sm text-body font-huninn tracking-wide transition-colors">
-              ✦ 最新出攤資訊將於官方 LINE 公告
-            </p>
-          </div>
-          <noscript>
-            <div class="bg-card-soft rounded-2xl px-4 py-4 sm:px-5 border border-line">
-              <p class="text-sm text-body font-huninn tracking-wide">
-                ✦ 最新出攤資訊將於官方 LINE 公告
-              </p>
-            </div>
-            <style>[data-booth-grid] { display: none; }</style>
-          </noscript>
-
-          <!-- 活動卡片模板（單一版型來源；根元素為 <a>，無 href 時不可點擊、不可聚焦） -->
-          <template id="booth-card-template">
-            <a data-booth-card class="relative flex flex-col bg-card-soft backdrop-blur-md rounded-2xl p-4 sm:p-4.5 border border-line shadow-2xs transition-all duration-300">
-              <h3 data-booth-title class="text-sm sm:text-base font-bold font-huninn text-heading tracking-wide leading-snug line-clamp-2 break-words transition-colors"></h3>
-              <div data-booth-info class="mt-2 flex flex-col gap-1">
-                <p data-booth-row="date" class="flex items-start gap-1.5 text-xs text-muted leading-relaxed transition-colors">
-                  <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent-blue dark:text-moon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </svg>
-                  <span class="sr-only">日期：</span><span data-booth-text class="break-words"></span>
-                </p>
-                <p data-booth-row="time" class="flex items-start gap-1.5 text-xs text-muted leading-relaxed transition-colors">
-                  <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent-blue dark:text-moon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                  <span class="sr-only">時間：</span><span data-booth-text class="break-words"></span>
-                </p>
-                <p data-booth-row="location" class="flex items-start gap-1.5 text-xs text-muted leading-relaxed transition-colors">
-                  <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent-blue dark:text-moon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                  <span class="sr-only">地點：</span><span data-booth-text class="break-words"></span>
-                </p>
-              </div>
-              <span data-booth-more hidden class="mt-auto self-end pt-2 text-[11px] sm:text-xs text-emphasis font-huninn tracking-wide">
-                活動詳情 ↗<span class="sr-only">（另開新分頁）</span>
-              </span>
-            </a>
-          </template>
-
-          <!-- 星靈出攤互動邏輯（頁面層級 script；不可放進只被 <template> 使用之元件內，否則為 inert） -->
-          <script>
-            import '../scripts/booth';
-          </script>
-        </div>
+        <BoothSection />
 
       </div>
 
